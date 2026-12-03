@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Bookmark, BookOpen, Check, ChevronDown, CircleUserRound, Code2, Cpu, Database, ExternalLink, Flower2, Grid2X2, Layers3, LayoutList, Link2, ListFilter, MapPin, Plus, Search, ShieldCheck, SlidersHorizontal, Sprout, UsersRound, X } from "lucide-react";
 import type { Member } from "./member-types";
@@ -206,7 +207,18 @@ export default function Directory() {
         {data && !fault && visible<filtered.length && <div className="more"><button className="btn btn-light" onClick={()=>setVisible(n=>n+9)}>Mostrar mais membros <ChevronDown/></button></div>}
       </section>
     </main>
-    <footer><div className="shell foot-inner"><span><img src="/brand/mangaba-icon.png" alt="" width="23" height="23"/> Comunidade Mangaba AI</span><a href="https://www.mangaba.ia.br/pt" target="_blank" rel="noopener noreferrer">Conheça a Mangaba <ExternalLink size={14}/></a></div></footer>
+    <footer>
+      <div className="shell foot-inner">
+        <span><img src="/brand/mangaba-icon.png" alt="" width="23" height="23"/> Comunidade Mangaba AI</span>
+        <div className="foot-links">
+          <a href="https://www.mangaba.ia.br/pt" target="_blank" rel="noopener noreferrer">Conheça a Mangaba <ExternalLink size={14}/></a>
+          <a className="portfolio-link" href="https://www.walisson.dev/" target="_blank" rel="noopener noreferrer" aria-label="Portfólio de Walisson Vinicius (abre em nova aba)">
+            <Image src="/brand/walisson-vinicius.webp" alt="" width={24} height={24} unoptimized />
+            Walisson Vinicius
+          </a>
+        </div>
+      </div>
+    </footer>
 
     <dialog ref={dialog} className={editing && data?.signedIn ? "editor-dialog" : undefined} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}}}>
       {showing && <div className={"dialog-panel"+(selected?" detail":"")}>

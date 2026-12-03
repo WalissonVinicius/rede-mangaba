@@ -54,7 +54,7 @@ h1 em{font-family:"Instrument Serif",Georgia,serif;font-size:1.17em;color:#6f512
 .mini-stack .avatar{width:30px;height:30px;border:2px solid #fbe7c5;font-size:.65rem;background:var(--tone);color:white}
 @media(max-width:600px){.mini-stack .avatar{width:24px;height:24px}}
 .directory{padding-block:38px 58px;scroll-margin-top:18px}
-.directory-head,.heading-group,.filter-row,.results-line,.view-tools,.search,.sort,.view-toggle,.card-foot,.card-links,.meta,.meta span,.detail-actions,.social-links a,.foot-inner,.foot-inner>a,.foot-inner>span{display:flex;align-items:center}
+.directory-head,.heading-group,.filter-row,.results-line,.view-tools,.search,.sort,.view-toggle,.card-foot,.card-links,.meta,.meta span,.detail-actions,.social-links a,.foot-inner,.foot-links,.foot-links>a,.foot-inner>span{display:flex;align-items:center}
 .directory-head,.results-line,.card-foot,.foot-inner{justify-content:space-between}
 .directory-head{gap:12px}
 .heading-group{gap:12px}
@@ -130,7 +130,12 @@ h2{font-size:clamp(1.65rem,2.2vw,2.1rem);font-weight:620;letter-spacing:-.04em;l
 .loading>div{height:215px;border-radius:14px;background:linear-gradient(#eae9df 0 57px,#f1f0e9 57px)}
 footer{border-top:1px solid var(--line);color:var(--muted)}
 .foot-inner{padding-block:24px;font-size:.86rem;gap:15px}
-.foot-inner>span,.foot-inner>a{gap:8px}.foot-inner>a:hover{text-decoration:underline}
+.foot-inner>span,.foot-links>a{gap:8px}
+.foot-links{flex-wrap:wrap;gap:8px 18px}
+.foot-links>a{min-height:36px}
+.foot-links>a:hover{text-decoration:underline}
+.foot-links>.portfolio-link{border-inline-start:1px solid var(--line);padding-inline-start:18px}
+.portfolio-link img{border-radius:6px;flex-shrink:0}
 dialog{color:var(--ink);background:var(--card);padding:0;border:0;border-radius:17px;width:min(570px,calc(100% - 28px));max-height:calc(100dvh - 40px);overscroll-behavior:contain;box-shadow:0 22px 75px #241c1033}
 dialog::backdrop{background:#27241987}
 .modal-open{overflow:hidden}
