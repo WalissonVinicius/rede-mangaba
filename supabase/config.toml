@@ -1,0 +1,17 @@
+project_id = "mangaba"
+
+[auth]
+site_url = "https://rede-de-conexoes-mangaba.swoonypanda15.chatgpt.site"
+additional_redirect_urls = ["https://rede-de-conexoes-mangaba.swoonypanda15.chatgpt.site/?acesso=perfil"]
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.magic_link]
+subject = "Seu link de acesso à comunidade Mangaba"
+content_path = "./supabase/templates/acesso.html"
+
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail para participar da Mangaba"
+content_path = "./supabase/templates/acesso.html"
+
