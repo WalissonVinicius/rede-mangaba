@@ -134,8 +134,11 @@ footer{border-top:1px solid var(--line);color:var(--muted)}
 .foot-links{flex-wrap:wrap;gap:8px 18px}
 .foot-links>a{min-height:36px}
 .foot-links>a:hover{text-decoration:underline}
-.foot-links>.portfolio-link{border-inline-start:1px solid var(--line);padding-inline-start:18px}
-.portfolio-link img{border-radius:6px;flex-shrink:0}
+.foot-links>.portfolio-link{border-inline-start:1px solid var(--line);padding-inline-start:18px;min-height:44px}
+.portfolio-link img{flex-shrink:0}
+.portfolio-credit{display:grid;gap:2px;line-height:1.2}
+.portfolio-credit>span{font-size:.72rem}
+.portfolio-credit>strong{color:var(--ink);font-weight:600}
 dialog{color:var(--ink);background:var(--card);padding:0;border:0;border-radius:17px;width:min(570px,calc(100% - 28px));max-height:calc(100dvh - 40px);overscroll-behavior:contain;box-shadow:0 22px 75px #241c1033}
 dialog::backdrop{background:#27241987}
 .modal-open{overflow:hidden}

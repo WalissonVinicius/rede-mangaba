@@ -212,9 +212,12 @@ export default function Directory() {
         <span><img src="/brand/mangaba-icon.png" alt="" width="23" height="23"/> Comunidade Mangaba AI</span>
         <div className="foot-links">
           <a href="https://www.mangaba.ia.br/pt" target="_blank" rel="noopener noreferrer">Conheça a Mangaba <ExternalLink size={14}/></a>
-          <a className="portfolio-link" href="https://www.walisson.dev/" target="_blank" rel="noopener noreferrer" aria-label="Portfólio de Walisson Vinicius (abre em nova aba)">
-            <Image src="/brand/walisson-vinicius.webp" alt="" width={24} height={24} unoptimized />
-            Walisson Vinicius
+          <a className="portfolio-link" href="https://www.walisson.dev/" target="_blank" rel="noopener noreferrer" aria-label="Criado por: Walisson Vinicius. Portfólio (abre em nova aba)">
+            <Image src="/brand/walisson-wv.svg" alt="" width={26} height={26} unoptimized />
+            <span className="portfolio-credit">
+              <span>Criado por:</span>
+              <strong>Walisson Vinicius</strong>
+            </span>
           </a>
         </div>
       </div>
