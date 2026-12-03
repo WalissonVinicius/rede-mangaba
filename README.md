@@ -16,5 +16,11 @@ Para vincular uma ficha importada, a pessoa deve entrar com um dos endereços qu
 
 Os retratos importados de páginas profissionais públicas ficam no bucket `retratos` do Supabase. Na edição, cada pessoa pode procurar imagens nos próprios links, escolher uma sugestão, informar outra URL ou remover a foto. Quando a imagem fica indisponível, a ficha exibe as iniciais.
 
-A URL do projeto e a chave publicável ficam em `lib/supabase-project.ts`. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor.
+A URL do projeto e a chave publicável ficam em `lib/supabase-project.ts`. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor. Em produção, o Supabase permite 30 envios por hora para o projeto e um pedido por minuto para o mesmo endereço. O limite global pode ser alterado em **Authentication → Rate Limits**.
+
+### Entrada com Google
+
+O formulário exibe **Continuar com Google** quando o provedor Google está ativo no Supabase. Quem já tem ficha deve escolher a conta Google com o mesmo e-mail cadastrado no diretório.
+
+Use um cliente OAuth do tipo **Aplicativo da Web** no Google Cloud da comunidade, com público externo. Cadastre `https://mangaba.walisson.dev` como origem e `https://<project-ref>.supabase.co/auth/v1/callback` como URI de redirecionamento. Salve o ID e o segredo desse cliente nas configurações do provedor Google do Supabase. O botão consulta a configuração em tempo de execução. [Guia de configuração do Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 

@@ -8,6 +8,21 @@
 .email-login .email-sent strong { display: block; font-size: 1.15rem; margin-bottom: .3rem; }
 .email-sent b { overflow-wrap: anywhere; }
 .email-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .3rem; }
+.google-login { display: grid; gap: .85rem; }
+.google-login > span { display: flex; align-items: center; gap: .65rem; color: var(--muted); font-size: .875rem; }
+.google-login > span::before, .google-login > span::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.google-login .google-login-button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 12px;
+  gap: 10px;
+  border: 1px solid #747775;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/20px "Google Sans", Arial, sans-serif;
+}
+.google-login-button::before { content: ""; width: 20px; height: 20px; background: url("/brand/google-g.png") center / contain no-repeat; }
+.google-login-button:hover { box-shadow: inset 0 0 0 1px #747775; }
 .profile-editor fieldset {
   border: 0;
   min-inline-size: 0;

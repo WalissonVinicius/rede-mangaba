@@ -1,31 +1,81 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
-import { loginReturnError, sendMagicLink } from "./supabase-auth";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { EmailCooldownError, googleLoginEnabled, loginReturnError, sendMagicLink, signInWithGoogle } from "./supabase-auth";
 import "./profile-form.css";
+
+const resendAfter = new Map<string, number>();
 
 export default function EmailLogin() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [resent, setResent] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<"email" | "google" | null>(null);
+  const [google, setGoogle] = useState(false);
+  const [now, setNow] = useState(Date.now);
   const [error, setError] = useState(loginReturnError);
   const input = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
+  const emailKey = email.trim().toLowerCase();
+  const retryAt = resendAfter.get(emailKey) ?? 0;
+  const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const counting = remaining > 0;
+
+  useEffect(() => {
+    let active = true;
+    googleLoginEnabled().then(enabled => { if (active) setGoogle(enabled); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!counting) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [counting]);
+
+  function startCooldown(seconds: number) {
+    const time = Date.now();
+    for (const [address, until] of resendAfter) {
+      if (until <= time) resendAfter.delete(address);
+    }
+    resendAfter.set(emailKey, time + seconds * 1000);
+    setNow(time);
+  }
+
+  async function openGoogle() {
+    if (busy.current) return;
+    busy.current = true;
+    setSending("google");
+    setError("");
+    try {
+      await signInWithGoogle();
+    } catch {
+      setError("Não foi possível entrar com o Google. Tente novamente.");
+    } finally {
+      busy.current = false;
+      setSending(null);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending) return;
+    if (busy.current || retryAt > Date.now()) return;
+    busy.current = true;
     setError("");
-    setSending(true);
+    setResent(false);
+    setSending("email");
     try {
       await sendMagicLink(email.trim());
       setResent(sent);
       setSent(true);
+      startCooldown(60);
     } catch (cause) {
+      if (cause instanceof EmailCooldownError) startCooldown(cause.seconds);
       setError(cause instanceof Error ? cause.message : "Não foi possível enviar o link. Tente novamente.");
     } finally {
-      setSending(false);
+      busy.current = false;
+      setSending(null);
     }
   }
 
@@ -38,24 +88,35 @@ export default function EmailLogin() {
       </div>
     ) : (
       <>
-        <p>Receba um link de acesso por e-mail para criar ou editar seu perfil.</p>
+        <p>{google ? "Entre para criar ou editar seu perfil." : "Receba um link de acesso por e-mail para criar ou editar seu perfil."}</p>
         <label>Seu e-mail
-          <input ref={input} type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} placeholder="voce@exemplo.com" aria-describedby="login-hint" disabled={sending} />
+          <input ref={input} type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={event => {
+            setEmail(event.target.value);
+            setNow(Date.now());
+            setError("");
+          }} placeholder="voce@exemplo.com" aria-describedby="login-hint" disabled={!!sending} />
         </label>
         <p className="pe-hint" id="login-hint">Já participa pelo documento? Use o e-mail que cadastrou nele.</p>
       </>
     )}
     {error && <p className="pe-error" role="alert">{error}</p>}
     <div className="email-actions">
-      <button className="btn btn-primary" type="submit" disabled={sending}>
-        {sending ? "Enviando…" : sent ? "Reenviar link" : "Enviar link de acesso"}
+      <button className="btn btn-primary" type="submit" disabled={!!sending || counting}>
+        {sending === "email" ? "Enviando…" : counting ? `Solicitar em ${remaining} s` : sent ? "Reenviar link" : "Enviar link de acesso"}
       </button>
-      {sent && <button className="btn btn-light" type="button" disabled={sending} onClick={() => {
+      {sent && <button className="btn btn-light" type="button" disabled={!!sending} onClick={() => {
+        setEmail("");
         setSent(false);
         setResent(false);
         setError("");
         requestAnimationFrame(() => input.current?.focus());
       }}>Usar outro e-mail</button>}
     </div>
+    {google && <div className="google-login">
+      <span aria-hidden="true">ou</span>
+      <button className="btn google-login-button" type="button" onClick={openGoogle} disabled={!!sending} aria-describedby={sent ? undefined : "login-hint"}>
+        {sending === "google" ? "Abrindo o Google…" : "Continuar com Google"}
+      </button>
+    </div>}
   </form>;
 }
