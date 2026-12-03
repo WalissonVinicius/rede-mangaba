@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import type { Member } from "./member-types";
+import PhotoPicker from "./photo-picker";
 import { authenticatedFetch } from "./supabase-auth";
 import "./profile-form.css";
 
@@ -35,7 +36,7 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
     }
     const profile = {
       name: field("name"), role: field("role"), organization: field("organization"),
-      location: field("location"), bio: field("bio"), skills,
+      location: field("location"), bio: field("bio"), photo: field("photo") || null, skills,
       links: links.map(({ key }) => ({ label: field(`label-${key}`), url: field(`url-${key}`) })),
     };
     setError("");
@@ -126,6 +127,7 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
             <Plus size={16} aria-hidden="true" />{links.length >= 8 ? "Limite de 8 links atingido" : "Adicionar link"}
           </button>
         </fieldset>
+        <PhotoPicker initialPhoto={member?.photo} />
       </fieldset>
       {error && <p className="pe-error" role="alert">{error}</p>}
       {confirmDelete ? (

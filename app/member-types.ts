@@ -1,6 +1,7 @@
 export type Member = {
   id: string;
   name: string;
+  photo?: string;
   role: string;
   organization: string;
   location: string;

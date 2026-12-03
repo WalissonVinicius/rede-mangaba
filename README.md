@@ -1,10 +1,10 @@
 # Rede de conexões da Mangaba
 
-Diretório público em português com perfis da comunidade, busca por competências, filtros por área e login por link de e-mail. Os favoritos são guardados no navegador.
+Diretório público em [mangaba.walisson.dev](https://mangaba.walisson.dev), hospedado na conta Vercel de Walisson. Tem busca por competências, filtros por área e login por link de e-mail. Os favoritos são guardados no navegador.
 
 ## Desenvolvimento
 
-Use Node.js 22.13 ou superior. Execute `npm ci` e `npm run dev`. O projeto usa Vinext e React. `npm run build` produz o Worker para hospedagem no Sites. Execute `node --test tests/directory.test.mjs` para verificar o esquema das fichas. Para incluir o teste de PostgreSQL, informe em `PGLITE_MODULE` o caminho do módulo PGlite instalado.
+Use Node.js 22.13 ou superior. Execute `npm ci` e `npm run dev`. O projeto usa Next.js e React. Para servir a versão de produção localmente, execute `npm run build` e `npm start`. Na Vercel, use o preset Next.js com esta pasta como raiz. Execute `npm test` para verificar o esquema das fichas. Para incluir o teste de PostgreSQL, informe em `PGLITE_MODULE` o caminho do módulo PGlite instalado.
 
 ## Perfis e acesso
 
@@ -14,5 +14,7 @@ A importação inicial usa `node scripts/seed-directory.mjs` para produzir o SQL
 
 Para vincular uma ficha importada, a pessoa deve entrar com um dos endereços que informou no documento original. Para uma ficha sem e-mail, a organização precisa confirmar a titularidade por um canal profissional já listado antes de adicionar o novo endereço à tabela privada de associação.
 
-A URL do projeto e a chave publicável ficam em `lib/supabase-project.ts`. Configure o domínio do site e a entrega por SMTP no painel de autenticação do Supabase. A senha SMTP pertence somente à configuração privada do provedor.
+Os retratos importados de páginas profissionais públicas ficam no bucket `retratos` do Supabase. Na edição, cada pessoa pode procurar imagens nos próprios links, escolher uma sugestão, informar outra URL ou remover a foto. Quando a imagem fica indisponível, a ficha exibe as iniciais.
+
+A URL do projeto e a chave publicável ficam em `lib/supabase-project.ts`. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor.
 

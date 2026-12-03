@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Bookmark, BookOpen, Check, ChevronDown, CircleUserRound, Code2, Cpu, Database, ExternalLink, Flower2, Globe2, Grid2X2, Layers3, LayoutList, Link2, ListFilter, MapPin, Plus, Search, ShieldCheck, SlidersHorizontal, Sprout, UserRound, UsersRound, X } from "lucide-react";
 import type { Member } from "./member-types";
-import { Cover, identityStyle, initials } from "./identity-art";
+import { Avatar, Cover, identityStyle } from "./identity-art";
 import ProfileForm from "./profile-form";
 import EmailLogin from "./email-login";
 import { authenticatedFetch, onSessionChange, signOut } from "./supabase-auth";
@@ -27,7 +27,7 @@ function MemberCard({member, saved, toggle, open}: {member: Member; saved: boole
     <Cover member={member}/>
     <div className="card-body">
       <div className="card-tools">
-        <div className="avatar" aria-hidden="true">{initials(member.name)}</div>
+        <Avatar member={member}/>
         <button type="button" className={"bookmark icon-btn" + (saved ? " is-saved" : "")} onClick={toggle} aria-pressed={saved} aria-label={(saved ? "Remover dos salvos: " : "Salvar perfil: ") + member.name} title={saved ? "Remover dos salvos" : "Salvar perfil"}><Bookmark size={19} fill={saved ? "currentColor" : "none"}/></button>
       </div>
       <h3><a href={"#perfil/"+member.id} onClick={e=>{if(!e.ctrlKey && !e.metaKey && !e.shiftKey){e.preventDefault(); open()}}}>{member.name}</a></h3>
@@ -44,7 +44,7 @@ export default function Directory() {
   const [attempt,setAttempt] = useState(0);
   const [query,setQuery] = useState("");
   const [area,setArea] = useState(0);
-  const [alpha,setAlpha] = useState(false);
+  const [order,setOrder] = useState("original");
   const [visible,setVisible] = useState(9);
   const [list,setList] = useState(false);
   const [saved,setSaved] = useState<string[]>([]);
@@ -151,7 +151,9 @@ export default function Directory() {
     return (!areas[area].match || areas[area].match!.test(field)) &&
       (!needle || normalize([m.name,m.role,m.organization,m.location,m.bio,...m.skills].join(" ")).includes(needle));
   });
-  if(alpha) filtered.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));
+  if(order==="alpha") filtered.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));
+  if(order==="photo") filtered.sort((a,b)=>Number(Boolean(b.photo))-Number(Boolean(a.photo)));
+  const portraits = members.filter(m=>m.photo).slice(0,3);
   const savedCount=members.filter(m=>saved.includes(m.id)).length;
   const saveNav=scope==="saved";
   const total=data?.members.length;
@@ -176,7 +178,9 @@ export default function Directory() {
           <h1 id="hero-title">Rede de <em>conexões.</em></h1>
           <p>Encontre quem compartilha seus interesses em tecnologia e IA na comunidade Mangaba.</p>
           <div className="hero-count">
-            <span className="mini-stack" aria-hidden="true"><span><Sprout/></span><span><Flower2/></span><span><Code2/></span></span>
+            <span className="mini-stack" aria-hidden="true">{portraits.length
+              ? portraits.map(m=><Avatar key={m.id} member={m}/>)
+              : <><span><Sprout/></span><span><Flower2/></span><span><Code2/></span></>}</span>
             <span>{total==null?"Pessoas da comunidade":<><strong>{total}</strong> {total===1?"pessoa na rede":"pessoas na rede"}</>}</span>
           </div>
         </div>
@@ -191,7 +195,7 @@ export default function Directory() {
           {areas.map((a,i)=><button key={a.name} aria-pressed={i===area} className={i===area?"area selected":"area"} onClick={()=>{setArea(i);setVisible(9)}}><a.icon/>{a.name}</button>)}
         </div></div>
         <div className="results-line"><p aria-live="polite">{fault?"Diretório indisponível":data?<><strong>{filtered.length}</strong> {saveNav?(filtered.length===1?"perfil salvo neste navegador":"perfis salvos neste navegador"):(filtered.length===1?"membro encontrado":"membros encontrados")}</>:"Carregando membros…"}</p>
-          <div className="view-tools"><label className="sort"><ListFilter/><select aria-label="Ordenar perfis" value={alpha?"alpha":"original"} onChange={e=>setAlpha(e.target.value==="alpha")}><option value="original">Ordem da rede</option><option value="alpha">Nome de A a Z</option></select><ChevronDown className="chev"/></label>
+          <div className="view-tools"><label className="sort"><ListFilter/><select aria-label="Ordenar perfis" value={order} onChange={e=>setOrder(e.target.value)}><option value="original">Ordem da rede</option><option value="alpha">Nome de A a Z</option><option value="photo">Com foto primeiro</option></select><ChevronDown className="chev"/></label>
           <div className="view-toggle" role="group" aria-label="Visualização"><button className={!list?"chosen":""} onClick={()=>setList(false)} title="Grade" aria-label="Visualizar em grade" aria-pressed={!list}><Grid2X2/></button><button className={list?"chosen":""} onClick={()=>setList(true)} title="Lista" aria-label="Visualizar em lista" aria-pressed={list}><LayoutList/></button></div>
           </div>
         </div>
@@ -212,7 +216,7 @@ export default function Directory() {
           <EmailLogin/>}
         </>:selected?<div className="detail-content" style={identityStyle(selected.id)}>
           <Cover member={selected}/><div className="detail-body">
-          <div className="avatar detail-avatar" aria-hidden="true">{initials(selected.name)}</div><h2 id="dialog-title">{selected.name}</h2>
+          <Avatar member={selected} detail/><h2 id="dialog-title">{selected.name}</h2>
           {selected.role && <p className="detail-role">{selected.role}</p>}{(selected.organization || selected.location) && <p className="meta">{selected.organization && <span>{selected.organization}</span>}{selected.location&&<span><MapPin size={14}/>{selected.location}</span>}</p>}
           {selected.bio&&<><h3>Sobre</h3><p className="bio">{selected.bio}</p></>}
           {!!selected.skills.length&&<><h3>Áreas e competências</h3><div className="tags">{selected.skills.map(t=><span key={t}>{t}</span>)}</div></>}

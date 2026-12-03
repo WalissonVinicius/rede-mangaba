@@ -1,8 +1,8 @@
 project_id = "mangaba"
 
 [auth]
-site_url = "https://rede-de-conexoes-mangaba.swoonypanda15.chatgpt.site"
-additional_redirect_urls = ["https://rede-de-conexoes-mangaba.swoonypanda15.chatgpt.site/?acesso=perfil"]
+site_url = "https://mangaba.walisson.dev"
+additional_redirect_urls = ["https://mangaba.walisson.dev/?acesso=perfil"]
 
 [auth.email]
 enable_confirmations = true

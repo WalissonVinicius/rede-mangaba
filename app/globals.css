@@ -51,6 +51,8 @@ h1 em{font-family:"Instrument Serif",Georgia,serif;font-size:1.17em;color:#6f512
 .mini-stack span:nth-child(2){background:#cb844d;color:#fff0d6}
 .mini-stack span:nth-child(3){background:#ddd0a1;color:#565133}
 .mini-stack svg{width:15px;height:15px;stroke-width:1.8}
+.mini-stack .avatar{width:30px;height:30px;border:2px solid #fbe7c5;font-size:.65rem;background:var(--tone);color:white}
+@media(max-width:600px){.mini-stack .avatar{width:24px;height:24px}}
 .directory{padding-block:38px 58px;scroll-margin-top:18px}
 .directory-head,.heading-group,.filter-row,.results-line,.view-tools,.search,.sort,.view-toggle,.card-foot,.card-links,.meta,.meta span,.detail-actions,.social-links a,.foot-inner,.foot-inner>a,.foot-inner>span{display:flex;align-items:center}
 .directory-head,.results-line,.card-foot,.foot-inner{justify-content:space-between}
@@ -93,6 +95,8 @@ h2{font-size:clamp(1.65rem,2.2vw,2.1rem);font-weight:620;letter-spacing:-.04em;l
 .card-tools{display:flex;align-items:flex-end;justify-content:space-between;margin-top:-20px;position:relative;margin-bottom:10px}
 .avatar{height:52px;width:52px;display:grid;place-items:center;border:3px solid var(--card);border-radius:50%;background:var(--tone);color:#fffdf5;font-size:1.1rem;letter-spacing:-.04em;font-weight:550}
 .icon-btn{width:33px;height:33px;padding:0;border:0;color:#797568;flex-shrink:0}
+.avatar{overflow:hidden}
+.avatar img{width:100%;height:100%;display:block;object-fit:cover}
 .bookmark{margin-right:-5px;width:34px;height:30px}
 .bookmark.is-saved{color:#53603d}
 .member-card h3{font-size:clamp(1.02rem,1.35vw,1.26rem);line-height:1.25;font-weight:650;letter-spacing:-.026em;overflow-wrap:anywhere}

@@ -1,0 +1,13 @@
+*
+!app/
+!app/**
+!lib/
+!lib/**
+!public/
+!public/**
+!package.json
+!package-lock.json
+!.npmrc
+!next.config.ts
+!vercel.json
+!tsconfig.json

@@ -24,6 +24,7 @@ test("PostgreSQL protege a associação, a edição, a exclusão e a carga repet
     [createHash("sha256").update(address).digest("hex"), "doc-01"]));
   const seed = directorySeed(originals, claims);
   const migration = await readFile(new URL("../supabase/migrations/202612030001_directory.sql", import.meta.url), "utf8");
+  const photos = await readFile(new URL("../supabase/migrations/202612030002_member_photos.sql", import.meta.url), "utf8");
   const uid = n => "00000000-0000-4000-a000-" + String(n).padStart(12, "0");
   async function assume(n) {
     await db.exec("reset role");
@@ -40,6 +41,7 @@ test("PostgreSQL protege a associação, a edição, a exclusão e a carga repet
         select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
       $$;`);
     await db.exec(migration);
+    await db.exec(photos);
     await db.exec(seed);
     for (const n of [1, 2, 3, 4]) {
       await db.query("insert into auth.users values($1, $2, $3)", [uid(n), 'conta' + n + '@example.org', n === 4 ? null : new Date().toISOString()]);
@@ -55,6 +57,12 @@ test("PostgreSQL protege a associação, a edição, a exclusão e a carga repet
     await assume(1);
     assert.equal((await directory()).mine, "doc-01");
     assert.equal((await save()).id, "doc-01");
+    const portrait = "https://example.org/retrato.webp";
+    assert.equal((await save({ ...profile, photo: portrait })).photo, portrait);
+    assert.equal((await save()).photo, portrait);
+    assert.equal((await directory()).members[0].photo, portrait);
+    await assert.rejects(save({ ...profile, photo: "http://example.org/foto" }), /HTTPS/);
+    assert.equal((await save({ ...profile, photo: null })).photo, undefined);
     await assert.rejects(save({ ...profile, id: "doc-02" }), /Confira/);
     await assert.rejects(save({ ...profile, links: [{ label: "Inseguro", url: "javascript:alert(1)" }] }), /Confira/);
     await assume(2);

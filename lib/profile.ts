@@ -22,6 +22,7 @@ function contactLink(value: string) {
 
 export const profileSchema = z.object({
   name: textField("O nome", 100).min(2, "Informe um nome com pelo menos dois caracteres."),
+  photo: textField("A foto", 2048).refine(value => value.startsWith("https://") && contactLink(value), "Use o endereço HTTPS de uma imagem.").nullish(),
   role: textField("A área de atuação", 160).default(""),
   organization: textField("A organização", 120).default(""),
   location: textField("A localização", 120).default(""),

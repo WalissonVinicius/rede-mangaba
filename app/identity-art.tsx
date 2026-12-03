@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import type { Member } from "./member-types";
 
 const palettes = [
@@ -19,6 +19,16 @@ function variation(id: string) {
   const index = /^doc-\d+$/.test(id) ? Number(id.slice(4)) - 1 :
     Array.from(id).reduce((sum, c) => sum + c.charCodeAt(0), 0);
   return index % palettes.length;
+}
+
+export function Avatar({member, detail = false}: {member: Member; detail?: boolean}) {
+  const [failedUrl, setFailedUrl] = useState("");
+  const photo = member.photo;
+  return <span className={"avatar" + (detail ? " detail-avatar" : "")} style={identityStyle(member.id)} aria-hidden="true">
+    {photo && photo !== failedUrl
+      ? <img src={photo} alt="" referrerPolicy="no-referrer" loading={detail ? "eager" : "lazy"} onError={() => setFailedUrl(photo)} />
+      : initials(member.name)}
+  </span>;
 }
 
 export function identityStyle(id: string): CSSProperties {
