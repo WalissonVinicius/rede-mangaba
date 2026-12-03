@@ -1,5 +1,6 @@
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-project";
 import { profileSchema } from "@/lib/profile";
+import { sameOrigin } from "@/lib/request-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ function json(value: unknown, status = 200) {
 }
 
 function writeDenied(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "Reabra a página para alterar seu perfil." }, 403);
+  if (!sameOrigin(request)) return json({ error: "Reabra a página para alterar seu perfil." }, 403);
   if (!request.headers.get("authorization")?.startsWith("Bearer ")) return json({ error: "Entre para alterar seu perfil." }, 401);
 }
 

@@ -44,7 +44,7 @@ export default function Directory() {
   const [attempt,setAttempt] = useState(0);
   const [query,setQuery] = useState("");
   const [area,setArea] = useState(0);
-  const [order,setOrder] = useState("original");
+  const [order,setOrder] = useState("photo");
   const [visible,setVisible] = useState(9);
   const [list,setList] = useState(false);
   const [saved,setSaved] = useState<string[]>([]);

@@ -1,4 +1,5 @@
 import { findPhotos } from "@/lib/photo-discovery";
+import { sameOrigin } from "@/lib/request-origin";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-project";
 
 export const runtime = "nodejs";
@@ -36,7 +37,7 @@ async function readLinks(request: Request): Promise<string[] | Response> {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "Reabra o site e tente novamente." }, 403);
+  if (!sameOrigin(request)) return json({ error: "Reabra o site e tente novamente." }, 403);
   const token = request.headers.get("authorization");
   if (!token || !/^Bearer [\w.-]+$/.test(token) || token.length > 16384) return json({ error: "Entre para procurar sua foto." }, 401);
   try {

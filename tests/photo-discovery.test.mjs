@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { findPhotos, photoMetadata, publicUrl } from "../lib/photo-discovery.ts";
+import { sameOrigin } from "../lib/request-origin.ts";
 
 const profile = new URL("https://example.org/portfolio/");
+
+test("a origem é comparada com o Host público do pedido recebido pelo Next", () => {
+  const headers = { host: "mangaba.example.org", origin: "https://mangaba.example.org", "x-forwarded-proto": "https" };
+  assert.equal(sameOrigin(new Request("http://localhost:3000/api/foto", { headers })), true);
+  assert.equal(sameOrigin(new Request("http://localhost:3000/api/foto", { headers: { ...headers, origin: "https://outro.example.org" } })), false);
+});
 
 test("normaliza páginas e fotos HTTPS em domínios públicos", () => {
   assert.equal(publicUrl("https://example.org/perfil#sobre").href, "https://example.org/perfil");
