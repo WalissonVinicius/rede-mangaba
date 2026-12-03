@@ -123,7 +123,7 @@ export async function signOut() {
 
 export async function authenticatedFetch(path: string, init: RequestInit = {}) {
   const url = new URL(path, window.location.origin);
-  if (url.origin !== window.location.origin || !["/api/members", "/api/foto"].includes(url.pathname) || url.username || url.password) {
+  if (url.origin !== window.location.origin || !["/api/members", "/api/foto", "/api/foto/upload"].includes(url.pathname) || url.username || url.password) {
     throw new Error("Endereço da API da comunidade inválido.");
   }
   const headers = new Headers(init.headers);

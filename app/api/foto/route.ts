@@ -1,4 +1,4 @@
-import { findPhotos } from "@/lib/photo-discovery";
+import { findPhotos, googlePhoto } from "@/lib/photo-discovery";
 import { sameOrigin } from "@/lib/request-origin";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-project";
 
@@ -40,6 +40,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return json({ error: "Reabra o site e tente novamente." }, 403);
   const token = request.headers.get("authorization");
   if (!token || !/^Bearer [\w.-]+$/.test(token) || token.length > 16384) return json({ error: "Entre para procurar sua foto." }, 401);
+  let accountPhoto;
   try {
     const auth = await fetch(SUPABASE_URL + "/auth/v1/user", {
       headers: { apikey: SUPABASE_KEY, Authorization: token }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000),
@@ -48,10 +49,11 @@ export async function POST(request: Request) {
     if (!auth.ok) return json({ error: "Não foi possível verificar sua conta. Tente novamente." }, 503);
     const user = await auth.json();
     if (!user.id || !user.email_confirmed_at) return json({ error: "Confirme seu e-mail para procurar sua foto." }, 401);
+    accountPhoto = googlePhoto(user);
   } catch {
     return json({ error: "Não foi possível verificar sua conta. Tente novamente." }, 503);
   }
   const links = await readLinks(request);
   if (links instanceof Response) return links;
-  return json({ candidates: await findPhotos(links) });
+  return json({ candidates: await findPhotos(links, accountPhoto) });
 }

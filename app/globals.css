@@ -139,6 +139,10 @@ dialog::backdrop{background:#27241987}
 .dialog-close{position:absolute;z-index:2;top:14px;right:14px;border-radius:50%;background:#fffdf8;width:34px;height:34px;color:var(--ink)}
 .dialog-close svg{width:18px;height:18px}
 .dialog-panel.detail{padding:0}
+dialog.editor-dialog{width:min(720px,calc(100% - 24px));scrollbar-gutter:stable}
+.editor-dialog .dialog-panel{padding:clamp(20px,4.5vw,38px)}
+.editor-dialog .dialog-panel>h2{font:400 clamp(2.15rem,5vw,3rem)/1.03 "Instrument Serif",Georgia,serif;letter-spacing:-.025em}
+.editor-dialog .dialog-close{top:16px;right:16px;width:39px;height:39px;border:1px solid var(--line)}
 .detail-content .cover{height:93px}
 .detail-body{padding:0 30px 28px}
 .detail-avatar{margin-top:-33px;position:relative;width:68px;height:68px;font-size:1.45rem;margin-bottom:9px}

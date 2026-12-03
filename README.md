@@ -14,7 +14,9 @@ A importação inicial usa `node scripts/seed-directory.mjs` para produzir o SQL
 
 Para vincular uma ficha importada, a pessoa deve entrar com um dos endereços que informou no documento original. Para uma ficha sem e-mail, a organização precisa confirmar a titularidade por um canal profissional já listado antes de adicionar o novo endereço à tabela privada de associação.
 
-Os retratos importados de páginas profissionais públicas ficam no bucket `retratos` do Supabase. Na edição, cada pessoa pode procurar imagens nos próprios links, escolher uma sugestão, informar outra URL ou remover a foto. Quando a imagem fica indisponível, a ficha exibe as iniciais.
+Na edição, cada pessoa pode enviar uma foto JPG, PNG ou WebP, escolher uma sugestão dos links profissionais, usar a foto da conta Google vinculada ou informar o endereço de uma imagem. O formulário aceita arquivos de até 25 MB e reduz os maiores antes de enviar. A escolha só é publicada ao salvar a ficha.
+
+Os retratos originais importados ficam no bucket `retratos`. Os arquivos enviados ficam no bucket privado `retratos-membros`, em WebP. A rota `/api/retratos/` entrega o arquivo enquanto ele for a foto atual da ficha do proprietário. A Vercel precisa da variável de servidor `MANGABA_PORTRAIT_KEY` para acesso ao Storage. Quando a imagem fica indisponível, a ficha exibe as iniciais.
 
 A URL do projeto e a chave publicável ficam em `lib/supabase-project.ts`. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor. Em produção, o Supabase permite 30 envios por hora para o projeto e um pedido por minuto para o mesmo endereço. O limite global pode ser alterado em **Authentication → Rate Limits**.
 

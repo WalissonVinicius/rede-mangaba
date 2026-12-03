@@ -25,6 +25,7 @@ test("PostgreSQL protege a associação, a edição, a exclusão e a carga repet
   const seed = directorySeed(originals, claims);
   const migration = await readFile(new URL("../supabase/migrations/202612030001_directory.sql", import.meta.url), "utf8");
   const photos = await readFile(new URL("../supabase/migrations/202612030002_member_photos.sql", import.meta.url), "utf8");
+  const uploads = await readFile(new URL("../supabase/migrations/20261203150929_portrait_uploads.sql", import.meta.url), "utf8");
   const uid = n => "00000000-0000-4000-a000-" + String(n).padStart(12, "0");
   async function assume(n) {
     await db.exec("reset role");
@@ -42,6 +43,8 @@ test("PostgreSQL protege a associação, a edição, a exclusão e a carga repet
       $$;`);
     await db.exec(migration);
     await db.exec(photos);
+    await db.exec("create schema storage; create table storage.buckets (id text, name text, public boolean, file_size_limit bigint, allowed_mime_types text[])");
+    await db.exec(uploads);
     await db.exec(seed);
     for (const n of [1, 2, 3, 4]) {
       await db.query("insert into auth.users values($1, $2, $3)", [uid(n), 'conta' + n + '@example.org', n === 4 ? null : new Date().toISOString()]);
@@ -82,6 +85,22 @@ test("PostgreSQL protege a associação, a edição, a exclusão e a carga repet
     assert.notEqual(fresh.id, "doc-01");
     assert.equal((await save({ ...profile, name: "Perfil atualizado" })).id, fresh.id);
     assert.equal((await directory()).members.length, originals.length + 1);
+    const folder = createHash("sha256").update("retratos-membros/" + uid(3)).digest("hex");
+    const path = folder + "/" + "a".repeat(64) + ".webp";
+    const localPhoto = "https://mangaba.walisson.dev/api/retratos/" + path;
+    const published = async () => (await db.query("select public.mangaba_portrait_published($1) visible", [path])).rows[0].visible;
+    assert.equal(await published(), false);
+    await save({ ...profile, photo: localPhoto });
+    await assume(0);
+    assert.equal(await published(), true);
+    await assume(1);
+    await save({ ...profile, photo: localPhoto });
+    await assume(3);
+    await save({ ...profile, photo: portrait });
+    assert.equal(await published(), false);
+    await save({ ...profile, photo: localPhoto });
+    await db.query("select public.mangaba_delete_profile()");
+    assert.equal(await published(), false);
     await assume(4);
     assert.equal((await directory()).signedIn, false);
     await assert.rejects(save(), /Confirme seu e-mail/);

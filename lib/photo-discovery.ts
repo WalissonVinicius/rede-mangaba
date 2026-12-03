@@ -2,6 +2,7 @@ import { Resolver } from "node:dns/promises";
 import { get } from "node:https";
 import type { IncomingMessage } from "node:http";
 import { isIP } from "node:net";
+import type { User } from "@supabase/supabase-js";
 import { Parser } from "htmlparser2";
 import ipaddr from "ipaddr.js";
 
@@ -38,7 +39,7 @@ async function publicAddress(host: string, signal: AbortSignal) {
   }
 }
 
-async function readPublicPage(start: URL, signal: AbortSignal, json = false) {
+async function readPublicPage(start: URL, signal: AbortSignal) {
   let url = start;
   for (let hop = 0; hop <= 2; hop++) {
     const address = await publicAddress(url.hostname, signal);
@@ -47,7 +48,7 @@ async function readPublicPage(start: URL, signal: AbortSignal, json = false) {
       get({
         hostname: address, port: 443, servername: url.hostname, path: url.pathname + url.search,
         agent: false, signal, maxHeaderSize: 16384,
-        headers: { Host: url.host, Accept: json ? "application/json" : "text/html", "Accept-Encoding": "identity",
+        headers: { Host: url.host, Accept: "text/html", "Accept-Encoding": "identity",
           "User-Agent": "Mangaba-Profile/1.0 (+https://mangaba.walisson.dev)" },
       }, resolve).on("error", reject);
     });
@@ -60,7 +61,7 @@ async function readPublicPage(start: URL, signal: AbortSignal, json = false) {
         continue;
       }
       const type = response.headers["content-type"]?.split(";")[0].trim().toLowerCase();
-      if (status !== 200 || !(json ? type === "application/json" : type === "text/html" || type === "application/xhtml+xml")
+      if (status !== 200 || !(type === "text/html" || type === "application/xhtml+xml")
         || /noimageindex/i.test(String(response.headers["x-robots-tag"] ?? ""))) return null;
       const chunks: Buffer[] = [];
       let size = 0;
@@ -97,21 +98,61 @@ function personImages(document: unknown, result: string[], depth = 0) {
   personImages(node["@graph"], result, depth + 1);
 }
 
+const githubHost = /^(?:www\.)?github\.com$/;
+const linkedinHost = /(^|\.)linkedin\.com$/;
+const githubPath = /^\/([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)\/?$/i;
+const linkedinPath = /^\/in\/[^/]+\/?$/i;
+const portraitLabel = /\b(?:foto (?:de|do) perfil|retrato|portrait|headshot|profile (?:photo|picture|image))\b/i;
+
+export function profileUrl(value: string) {
+  const address = value.trim().replace(/^http:\/\//i, "https://");
+  const url = publicUrl(/^[\w.-]+\.[a-z]{2,63}(?:[/?#]|$)/i.test(address) ? "https://" + address : address);
+  if (url && githubHost.test(url.hostname)) {
+    url.pathname = url.pathname.replace(/^\/+/, "/");
+    if (!githubPath.test(url.pathname)) return null;
+    url.search = "";
+  }
+  if (url && linkedinHost.test(url.hostname) && !linkedinPath.test(url.pathname)) return null;
+  return url;
+}
+
 export function photoMetadata(html: string, base: URL) {
   const people: string[] = [];
-  const og: string[] = [];
+  const portraits: string[] = [];
+  const social: string[] = [];
+  let socialImage = "";
+  const github = githubHost.test(base.hostname);
+  const linkedin = linkedinHost.test(base.hostname);
+  let githubLogin = "";
+  let githubAvatar = "";
+  let personDepth = 0;
   let script: string | null = null;
   let allow = true;
   const parser = new Parser({
     onopentag(tag, attrs) {
       if (tag === "script" && attrs.type?.toLowerCase() === "application/ld+json") script = "";
+      if (github) {
+        if (personDepth || /^https?:\/\/schema\.org\/Person$/i.test(attrs.itemtype ?? "")) personDepth++;
+        if (personDepth && tag === "a" && attrs.itemprop === "image" && !githubAvatar) githubAvatar = attrs.href ?? "";
+      }
+      if (tag === "img" && portraits.length < 4) {
+        const portrait = linkedin ? attrs.class?.split(/\s+/).includes("top-card-layout__entity-image") : portraitLabel.test(attrs.alt ?? "");
+        const source = attrs["data-delayed-url"] || attrs["data-src"] || attrs.src;
+        if (portrait && source) portraits.push(source);
+      }
       if (tag !== "meta") return;
       const property = (attrs.property || attrs.name || "").toLowerCase();
-      if ((property === "og:image" || property === "og:image:secure_url") && attrs.content && og.length < 4) og.push(attrs.content);
+      if (["og:image", "og:image:url", "og:image:secure_url"].includes(property)) {
+        socialImage = attrs.content ?? "";
+        if (linkedin && socialImage && social.length < 4) social.push(socialImage);
+      }
+      if (property === "og:image:alt" && socialImage && social.length < 4 && portraitLabel.test(attrs.content ?? "")) social.push(socialImage);
+      if (property === "profile:username") githubLogin = attrs.content?.toLowerCase() ?? "";
       if (property === "robots" && /noimageindex/i.test(attrs.content ?? "")) allow = false;
     },
     ontext(text) { if (script !== null) script += text; },
     onclosetag(tag) {
+      if (personDepth) personDepth--;
       if (tag !== "script" || script === null) return;
       try { personImages(JSON.parse(script), people); } catch { /* Metadados opcionais. */ }
       script = null;
@@ -119,27 +160,25 @@ export function photoMetadata(html: string, base: URL) {
   });
   parser.end(html);
   if (!allow) return [];
-  const images = [...people, ...og].map(value => publicUrl(value, base)?.href).filter((value): value is string => !!value);
+  if (github) {
+    const avatar = publicUrl(githubAvatar, base);
+    return githubLogin === githubPath.exec(base.pathname)?.[1].toLowerCase() &&
+      avatar?.hostname === "avatars.githubusercontent.com" && /^\/u\/\d+$/.test(avatar.pathname) ? [avatar.href] : [];
+  }
+  if (linkedin && !linkedinPath.test(base.pathname)) return [];
+  const images = [...people, ...portraits, ...social]
+    .map(value => publicUrl(value, base))
+    .filter((url): url is URL => !!url && (!linkedin || (url.hostname === "media.licdn.com" && url.pathname.includes("profile-displayphoto"))))
+    .map(url => url.href);
   return [...new Set(images)].slice(0, 4);
 }
 
 async function fromProfile(profile: URL): Promise<Candidate[]> {
   const signal = AbortSignal.timeout(4000);
   try {
-    if (/^(?:www\.)?github\.com$/.test(profile.hostname)) {
-      const username = /^\/([a-z\d](?:[a-z\d-]{0,37}[a-z\d])?)\/?$/i.exec(profile.pathname)?.[1];
-      if (!username) return [];
-      const page = await readPublicPage(new URL("https://api.github.com/users/" + username), signal, true);
-      if (!page) return [];
-      const user = JSON.parse(page.body);
-      const avatar = typeof user.avatar_url === "string" ? publicUrl(user.avatar_url) : null;
-      if (user.type !== "User" || user.login?.toLowerCase() !== username.toLowerCase() || avatar?.hostname !== "avatars.githubusercontent.com") return [];
-      return [{ url: avatar.href, source: profile.href }];
-    }
-    const linkedIn = /(^|\.)linkedin\.com$/.test(profile.hostname);
-    if (linkedIn && !/^\/in\/[^/]+\/?$/i.test(profile.pathname)) return [];
     const page = await readPublicPage(profile, signal);
-    if (!page || (linkedIn && !/^\/in\/[^/]+\/?$/i.test(page.url.pathname))) return [];
+    if (!page || (githubHost.test(profile.hostname) && !githubHost.test(page.url.hostname))
+      || (linkedinHost.test(profile.hostname) && !linkedinHost.test(page.url.hostname))) return [];
     const results: Candidate[] = [];
     for (const url of photoMetadata(page.body, page.url)) {
       try {
@@ -153,11 +192,22 @@ async function fromProfile(profile: URL): Promise<Candidate[]> {
   }
 }
 
-export async function findPhotos(links: string[]) {
-  const profiles = [...new Set(links)].map(value => publicUrl(value)).filter((url): url is URL => !!url);
+export function googlePhoto(user: Pick<User, "identities">): Candidate | null {
+  for (const identity of user.identities ?? []) {
+    if (identity.provider !== "google") continue;
+    const picture = identity.identity_data?.picture || identity.identity_data?.avatar_url;
+    const url = typeof picture === "string" ? publicUrl(picture) : null;
+    if (url && /^lh\d+\.googleusercontent\.com$/.test(url.hostname)) return { url: url.href, source: "Conta Google" };
+  }
+  return null;
+}
+
+export async function findPhotos(links: string[], accountPhoto: Candidate | null = null) {
+  const profiles = [...new Set(links.map(value => profileUrl(value)?.href).filter((href): href is string => !!href))];
   const candidates = new Map<string, Candidate>();
+  if (accountPhoto) candidates.set(accountPhoto.url, accountPhoto);
   for (let i = 0; i < profiles.length && candidates.size < 5; i += 3) {
-    const batch = await Promise.all(profiles.slice(i, i + 3).map(fromProfile));
+    const batch = await Promise.all(profiles.slice(i, i + 3).map(href => fromProfile(new URL(href))));
     for (const candidate of batch.flat()) if (!candidates.has(candidate.url)) candidates.set(candidate.url, candidate);
   }
   return [...candidates.values()].slice(0, 5);

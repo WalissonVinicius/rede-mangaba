@@ -12,7 +12,7 @@ const palettes = [
 
 export function initials(name: string) {
   const parts = name.split(/[,;]/)[0].trim().split(/\s+/);
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toLocaleUpperCase("pt-BR");
+  return ((parts[0][0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toLocaleUpperCase("pt-BR");
 }
 
 function variation(id: string) {

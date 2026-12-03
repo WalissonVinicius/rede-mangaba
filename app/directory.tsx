@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Bookmark, BookOpen, Check, ChevronDown, CircleUserRound, Code2, Cpu, Database, ExternalLink, Flower2, Globe2, Grid2X2, Layers3, LayoutList, Link2, ListFilter, MapPin, Plus, Search, ShieldCheck, SlidersHorizontal, Sprout, UserRound, UsersRound, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookOpen, Check, ChevronDown, CircleUserRound, Code2, Cpu, Database, ExternalLink, Flower2, Grid2X2, Layers3, LayoutList, Link2, ListFilter, MapPin, Plus, Search, ShieldCheck, SlidersHorizontal, Sprout, UsersRound, X } from "lucide-react";
 import type { Member } from "./member-types";
 import { Avatar, Cover, identityStyle } from "./identity-art";
 import ProfileForm from "./profile-form";
+import { SocialIcon } from "./social-icon";
 import EmailLogin from "./email-login";
 import { authenticatedFetch, onSessionChange, signOut } from "./supabase-auth";
 
@@ -207,7 +208,7 @@ export default function Directory() {
     </main>
     <footer><div className="shell foot-inner"><span><img src="/brand/mangaba-icon.png" alt="" width="23" height="23"/> Comunidade Mangaba AI</span><a href="https://www.mangaba.ia.br/pt" target="_blank" rel="noopener noreferrer">Conheça a Mangaba <ExternalLink size={14}/></a></div></footer>
 
-    <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}}}>
+    <dialog ref={dialog} className={editing && data?.signedIn ? "editor-dialog" : undefined} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}}}>
       {showing && <div className={"dialog-panel"+(selected?" detail":"")}>
         <button className="dialog-close icon-btn" autoFocus type="button" onClick={close} aria-label="Fechar"><X/></button>
         {!data || fault ? <><h2 id="dialog-title">{fault?"Não foi possível abrir o perfil":"Carregando perfil…"}</h2>{fault&&<button className="btn btn-light" onClick={()=>setAttempt(n=>n+1)}>Tentar novamente</button>}</> :
@@ -220,7 +221,7 @@ export default function Directory() {
           {selected.role && <p className="detail-role">{selected.role}</p>}{(selected.organization || selected.location) && <p className="meta">{selected.organization && <span>{selected.organization}</span>}{selected.location&&<span><MapPin size={14}/>{selected.location}</span>}</p>}
           {selected.bio&&<><h3>Sobre</h3><p className="bio">{selected.bio}</p></>}
           {!!selected.skills.length&&<><h3>Áreas e competências</h3><div className="tags">{selected.skills.map(t=><span key={t}>{t}</span>)}</div></>}
-          {!!selected.links.length&&<><h3>Onde me encontrar</h3><div className="social-links">{selected.links.map((l,i)=><a key={i} href={l.url} target={l.url.startsWith("mailto:")?undefined:"_blank"} rel="noopener noreferrer"><Globe2 size={16}/>{l.label}<ExternalLink size={14}/></a>)}</div></>}
+          {!!selected.links.length&&<><h3>Onde me encontrar</h3><div className="social-links">{selected.links.map((l,i)=><a key={i} href={l.url} target={l.url.startsWith("mailto:")?undefined:"_blank"} rel="noopener noreferrer"><SocialIcon link={l} size={18}/>{l.label}<ExternalLink size={13}/></a>)}</div></>}
           <div className="detail-actions"><button className="btn btn-primary" aria-pressed={saved.includes(selected.id)} onClick={()=>toggle(selected.id)}><Bookmark fill={saved.includes(selected.id)?"currentColor":"none"}/>{saved.includes(selected.id)?"Perfil salvo":"Salvar perfil"}</button><button className="btn btn-light" onClick={copy}>{copyState==="Link copiado"?<Check/>:<Link2/>}{copyState==="Link copiado"?copyState:"Copiar link"}</button>{selected.id===data.mine&&<button className="btn btn-light" onClick={()=>{history.replaceState(null,"","#meu-perfil");setRoute("meu-perfil")}}>Editar perfil</button>}</div>
           {copyState && <p className="copy-status" role="status">{copyState}</p>}</div>
         </div>:<><h2 id="dialog-title">Perfil indisponível</h2><p>Esta ficha pode ter sido removida da rede.</p><button className="btn btn-light" onClick={close}>Voltar ao diretório</button></>}
