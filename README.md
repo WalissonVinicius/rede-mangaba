@@ -18,7 +18,8 @@ Na edição, cada pessoa pode enviar uma foto JPG, PNG ou WebP, escolher uma sug
 
 Os retratos originais importados ficam no bucket `retratos`. Os arquivos enviados ficam no bucket privado `retratos-membros`, em WebP. A rota `/api/retratos/` entrega o arquivo enquanto ele for a foto atual da ficha do proprietário. A Vercel precisa da variável de servidor `MANGABA_PORTRAIT_KEY` para acesso ao Storage. Quando a imagem fica indisponível, a ficha exibe as iniciais.
 
-A URL do projeto e a chave publicável ficam em `lib/supabase-project.ts`. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor. Em produção, o Supabase permite 30 envios por hora para o projeto e um pedido por minuto para o mesmo endereço. O limite global pode ser alterado em **Authentication → Rate Limits**.
+Configure a URL e a chave publicável do seu Supabase em `NEXT_PUBLIC_SUPABASE_URL` e
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no ambiente local ou de hospedagem. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor. Em produção, o Supabase permite 30 envios por hora para o projeto e um pedido por minuto para o mesmo endereço. O limite global pode ser alterado em **Authentication → Rate Limits**.
 
 ### Entrada com Google
 
@@ -26,3 +27,5 @@ O formulário exibe **Continuar com Google** quando o provedor Google está ativ
 
 Use um cliente OAuth do tipo **Aplicativo da Web** no Google Cloud da comunidade, com público externo. Cadastre `https://mangaba.walisson.dev` como origem e `https://<project-ref>.supabase.co/auth/v1/callback` como URI de redirecionamento. Salve o ID e o segredo desse cliente nas configurações do provedor Google do Supabase. O botão consulta a configuração em tempo de execução. [Guia de configuração do Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 
+
+A branch `main` está configurada para publicação manual na Vercel.
