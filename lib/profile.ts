@@ -36,3 +36,11 @@ export const profileSchema = z.object({
 }).strict();
 
 export type Profile = z.infer<typeof profileSchema>;
+
+export const isLocalPortrait = (value: string) => /^\/api\/showcase\/portrait\/[0-9a-f]{64}$/.test(value);
+
+export const localProfileSchema = profileSchema.extend({
+  photo: z.union([profileSchema.shape.photo, z.string().refine(isLocalPortrait)]),
+  offers: textField("Posso ajudar com", 260).default(""),
+  looking: textField("Estou buscando", 260).default(""),
+});

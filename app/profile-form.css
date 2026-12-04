@@ -6,6 +6,8 @@
 .email-login > p, .email-sent p { line-height: 1.5; }
 .email-login .pe-error { margin: 0; }
 .email-login .email-sent strong { display: block; font-size: 1.15rem; margin-bottom: .3rem; }
+.email-login input[type="email"] { min-height: 48px; border-radius: 10px; box-shadow: 0 1px 2px #332c200f; }
+.email-login input[type="email"]:focus-visible { outline-color: var(--moss); }
 .email-sent b { overflow-wrap: anywhere; }
 .email-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .3rem; }
 .google-login { display: grid; gap: .85rem; }

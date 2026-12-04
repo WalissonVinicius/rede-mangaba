@@ -1,0 +1,111 @@
+.community-directory .people-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--paper);
+}
+.people-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #fbfaf7d9, #fbfaf7a8 43%, #fbfaf729 76%, transparent);
+}
+.people-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(24px, 6vw, 80px);
+  min-height: clamp(340px, 31vw, 424px);
+  padding-block: clamp(24px, 3.4vw, 48px);
+}
+.people-hero h1 { font: 650 clamp(2.8rem, 6vw, 6rem)/.99 var(--display); letter-spacing: -.065em; }
+.people-hero-copy > p { max-width: 33ch; margin-block: 16px 24px; line-height: 1.5; font-size: clamp(1rem, 2vw, 1.25rem); }
+.people-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.people-mural {
+  --mural-tile-height: 96px;
+  width: min(100%, 32rem);
+  min-width: 0;
+  min-height: calc(3 * var(--mural-tile-height) + 66px);
+  justify-self: center;
+}
+.people-mural-person {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 28px;
+  width: 100%;
+  height: var(--mural-tile-height);
+  overflow: clip;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.people-mural-person { touch-action: pan-y pinch-zoom; }
+.people-mural-person > * { pointer-events: none; }
+.people-mural-person:hover .people-mural-name { text-decoration: underline; }
+.people-mural-portrait { position: relative; min-height: 0; }
+.people-mural .grid-motion__row { mask-image: linear-gradient(90deg, transparent, #000 15px, #000 calc(100% - 24px), transparent); }
+.people-mural:focus-within .grid-motion__row { mask-image: none; }
+.people-mural-person .avatar {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 1.6rem;
+}
+.people-mural-portrait img { object-position: center 35%; }
+.people-mural-portrait .avatar[data-avatar-state="initials"] {
+  color: var(--tone);
+  font-weight: 650;
+  background: linear-gradient(145deg, var(--tint), color-mix(in srgb, var(--tint) 62%, var(--card)));
+}
+.people-mural-person .avatar[data-avatar-state="loading"] {
+  background: linear-gradient(105deg, #e4e8db 25%, #f5f6eb 48%, #e4e8db 65%);
+  background-size: 220% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .people-mural-person .avatar[data-avatar-state="loading"] { animation: pending-surface 1.55s ease-in-out infinite alternate; }
+  .people-mural-portrait .avatar[data-avatar-state="photo"] img { animation: mural-reveal .34s ease-out; }
+  @keyframes mural-reveal { from { opacity: 0; } to { opacity: 1; } }
+}
+.people-mural-skeleton .people-mural-caption::after {
+  content: "";
+  width: 60%;
+  height: 8px;
+  border-radius: 8px;
+  background: #e4e8db;
+}
+.people-mural-caption { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-inline: 6px; }
+.people-mural-caption svg { color: var(--moss); }
+.people-mural-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  align-self: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: .8rem;
+  font-weight: 650;
+  line-height: 1.18;
+}
+@media (max-width: 760px) {
+  .people-mural-loading { --gm-responsive-columns: 3; }
+  .people-mural-loading .grid-motion__row:nth-child(n + 3),
+  .people-mural-loading .grid-motion__track > li:nth-child(n + 4) { display: none; }
+  .people-hero::after { background: linear-gradient(180deg, #fbfaf7cf, #fbfaf7a8 40%, #fbfaf714 77%); }
+  .people-hero-inner { grid-template-columns: minmax(0, 1fr); min-height: auto; gap: 20px; padding-block: 24px; }
+  .people-hero h1 { font-size: clamp(2.4rem, 9.6vw, 3.6rem); }
+  .people-hero-copy > p { margin-block: 8px 16px; }
+  .people-mural { --mural-tile-height: 76px; width: min(100%, 25rem); justify-self: start; min-height: calc(2 * var(--mural-tile-height) + 36px); }
+  .people-mural-person .avatar { font-size: 1.35rem; }
+  .people-mural-name { font-size: .73rem; }
+}
+@media (max-width: 450px) {
+  .people-hero-actions .site-action { padding-inline: 9px; font-size: .84rem; }
+  .people-hero-actions .action-direction { display: none; }
+}

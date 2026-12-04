@@ -1,31 +1,56 @@
-# Rede de conexões da Mangaba
+# Rede de Conexões da Mangaba
 
-Diretório público em [mangaba.walisson.dev](https://mangaba.walisson.dev), hospedado na conta Vercel de Walisson. Tem busca por competências, filtros por área e login por link de e-mail. Os favoritos são guardados no navegador.
+Encontre pessoas com quem colaborar, conheça os sistemas da comunidade e explore equipes de agentes em escritórios 3D. O cabeçalho oferece busca por nome, competência, projeto ou agente. [Rede de Conexões](https://mangaba.walisson.dev) · [Comunidade Mangaba](https://www.mangaba.ia.br/pt)
 
-## Desenvolvimento
+## Rodar no seu computador
 
-Use Node.js 22.13 ou superior. Execute `npm ci` e `npm run dev`. O projeto usa Next.js e React. Para servir a versão de produção localmente, execute `npm run build` e `npm start`. Na Vercel, use o preset Next.js com esta pasta como raiz. Execute `npm test` para verificar o esquema das fichas. Para incluir o teste de PostgreSQL, informe em `PGLITE_MODULE` o caminho do módulo PGlite instalado.
+Use Node.js 22.13 ou superior e npm. Na raiz do repositório, execute
 
-## Perfis e acesso
+```sh
+npm ci
+npm run dev -- --hostname 127.0.0.1
+```
 
-O Supabase guarda os perfis e confirma o e-mail usado para entrar. As funções em `supabase/migrations/` permitem leitura pública dos campos profissionais. Cada conta confirmada pode editar e excluir a própria ficha. O endereço de login e a associação com as fichas originais ficam privados. Excluir uma ficha a remove do diretório.
+Abra [localhost:3000](http://localhost:3000). A prévia funciona sem conta externa. Em **Pessoas → Meu perfil → Entrar na prévia**, crie uma ficha de teste. Essa conta permite cadastrar um projeto, enviar um vídeo e associar uma sala ao projeto.
 
-A importação inicial usa `node scripts/seed-directory.mjs` para produzir o SQL a partir das cópias locais em `data/`. Esses arquivos de entrada ficam fora do Git. Reaplicar a carga preserva as edições e exclusões. O site em funcionamento consulta o Supabase.
+| Página | O que você encontra |
+| --- | --- |
+| [Pessoas](http://localhost:3000/pessoas) | Mural de perfis, diretório por ordem de entrada, filtros, contatos e perfis salvos no navegador. |
+| [Projetos](http://localhost:3000/projetos) | Vitrine com vídeo, capas do próprio site (Open Graph), curtidas e links para abrir o produto. |
+| [Agentes](http://localhost:3000/agentes) | Busca por nome ou função, filtros de equipe e origem, salas 3D e importação de agentes de repositórios públicos. |
 
-Para vincular uma ficha importada, a pessoa deve entrar com um dos endereços que informou no documento original. Para uma ficha sem e-mail, a organização precisa confirmar a titularidade por um canal profissional já listado antes de adicionar o novo endereço à tabela privada de associação.
+A prévia grava os cadastros, projetos, mídias e salas em `rede-mangaba-local/vitrine.sqlite`, no diretório temporário do sistema. O navegador identifica a conta local por cookie. Use dados fictícios ao desenvolver. A importação lê os arquivos dos agentes no GitHub. A animação ilustra o fluxo de trabalho. Para equipes importadas, a interface pode consultar o MyMemory para traduzir descrições públicas.
 
-Na edição, cada pessoa pode enviar uma foto JPG, PNG ou WebP, escolher uma sugestão dos links profissionais, usar a foto da conta Google vinculada ou informar o endereço de uma imagem. O formulário aceita arquivos de até 25 MB e reduz os maiores antes de enviar. A escolha só é publicada ao salvar a ficha.
+## Usar um Supabase próprio
 
-Os retratos originais importados ficam no bucket `retratos`. Os arquivos enviados ficam no bucket privado `retratos-membros`, em WebP. A rota `/api/retratos/` entrega o arquivo enquanto ele for a foto atual da ficha do proprietário. A Vercel precisa da variável de servidor `MANGABA_PORTRAIT_KEY` para acesso ao Storage. Quando a imagem fica indisponível, a ficha exibe as iniciais.
+Esta etapa é opcional para desenvolver. O site hospedado usa Supabase Auth para as contas, PostgreSQL para perfis, projetos, curtidas e escritórios, e Storage privado para retratos e vídeos. A hospedagem aceita vídeos MP4 de até 3 MB e 60 segundos. A prévia no computador aceita até 32 MB.
 
-Configure a URL e a chave publicável do seu Supabase em `NEXT_PUBLIC_SUPABASE_URL` e
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no ambiente local ou de hospedagem. Os links de login retornam ao domínio do diretório e são enviados pelo Supabase via Resend, com o remetente `mangaba@walisson.dev`. A senha SMTP fica na configuração privada do provedor. Em produção, o Supabase permite 30 envios por hora para o projeto e um pedido por minuto para o mesmo endereço. O limite global pode ser alterado em **Authentication → Rate Limits**.
+1. Copie [.env.example](./.env.example) para `.env.local`. Preencha `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` com a URL e a chave **publicável** do seu projeto.
+2. Aplique os arquivos de [supabase/migrations](./supabase/migrations/) em ordem no seu banco. Para um Supabase local, a CLI aplica as migrações ao iniciar o ambiente. Os vínculos entre contas e fichas importadas ficam em tabelas privadas.
+3. Configure `MANGABA_PORTRAIT_KEY` exclusivamente no servidor. O aplicativo usa essa chave de serviço para acessar o catálogo e as mídias do Storage privado. A autorização de cada gravação é vinculada à conta autenticada e ao perfil do autor.
+4. No Supabase hospedado, configure a URL do seu site e os redirecionamentos de login para a sua origem. O arquivo [config.toml](./supabase/config.toml) usa localhost para desenvolvimento. Para entrar com Google, cadastre a URL de callback indicada pelo Supabase no Google Cloud e guarde o segredo do cliente no provedor Google do Supabase. Para e-mail, configure o SMTP no painel. [Guia do Google no Supabase](https://supabase.com/docs/guides/auth/social-login/auth-google)
 
-### Entrada com Google
+Ao mudar variáveis `NEXT_PUBLIC_*`, reinicie o servidor de desenvolvimento ou refaça o build. Na prévia, um Supabase configurado fornece a leitura dos perfis públicos. As alterações feitas pela conta de teste continuam no SQLite local.
 
-O formulário exibe **Continuar com Google** quando o provedor Google está ativo no Supabase. Quem já tem ficha deve escolher a conta Google com o mesmo e-mail cadastrado no diretório.
+## Contribuir
 
-Use um cliente OAuth do tipo **Aplicativo da Web** no Google Cloud da comunidade, com público externo. Cadastre `https://mangaba.walisson.dev` como origem e `https://<project-ref>.supabase.co/auth/v1/callback` como URI de redirecionamento. Salve o ID e o segredo desse cliente nas configurações do provedor Google do Supabase. O botão consulta a configuração em tempo de execução. [Guia de configuração do Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+1. Faça um fork, crie uma branch para a alteração e monte a prévia local.
+2. Para relatar um problema, inclua a página, o navegador, o tamanho da tela, os passos e o resultado esperado. Use exemplos fictícios e oculte informações pessoais nas capturas.
+3. Para enviar uma correção, abra um pull request descrevendo a mudança e como testá-la. Em alterações visuais, inclua uma captura de celular e outra de desktop. Preserve a navegação por teclado e a preferência de movimento reduzido.
+4. Se incluir código, imagens ou modelos de terceiros, registre a origem e a licença em [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 
+Antes do pull request, execute
 
-A branch `main` está configurada para publicação manual na Vercel.
+```sh
+npm run lint
+npm test
+npm run build
+```
+
+O teste das políticas do PostgreSQL usa PGlite. Para incluí-lo, aponte `PGLITE_MODULE` para o arquivo de entrada de uma instalação local de `@electric-sql/pglite`. Sem essa variável, o executor indica o teste como ignorado. Relate suspeitas de exposição de credenciais ou dados de membros em particular ao mantenedor.
+
+## Dados e licenças
+
+As listas originais e os hashes usados para vincular fichas ficam fora do repositório. O script [seed-directory.mjs](./scripts/seed-directory.mjs) serve a operadores com uma carga privada autorizada. Ele gera SQL na saída padrão. Use um destino privado ao gerar esse arquivo.
+
+O código original da Rede de Conexões tem [licença MIT](./LICENSE). Componentes, fontes, modelos, marcas e mídias de terceiros conservam seus próprios termos. React Bits e Rare UI incluem condições adicionais para redistribuir os componentes. Os titulares de cada perfil ou projeto conservam os direitos sobre seus dados e materiais. [Créditos e licenças de terceiros](./THIRD_PARTY_NOTICES.md) · [Rare UI](https://rareui.com)

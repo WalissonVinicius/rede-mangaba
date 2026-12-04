@@ -39,8 +39,10 @@ async function publicAddress(host: string, signal: AbortSignal) {
   }
 }
 
-async function readPublicPage(start: URL, signal: AbortSignal) {
-  let url = start;
+async function readPublicResource(start: URL, signal: AbortSignal, accept: string) {
+  const first = publicUrl(start.href);
+  if (!first) return null;
+  let url = first;
   for (let hop = 0; hop <= 2; hop++) {
     const address = await publicAddress(url.hostname, signal);
     // Mantém o IP validado na conexão e usa o domínio original para SNI e verificação do certificado.
@@ -48,35 +50,79 @@ async function readPublicPage(start: URL, signal: AbortSignal) {
       get({
         hostname: address, port: 443, servername: url.hostname, path: url.pathname + url.search,
         agent: false, signal, maxHeaderSize: 16384,
-        headers: { Host: url.host, Accept: "text/html", "Accept-Encoding": "identity",
+        headers: { Host: url.host, Accept: accept, "Accept-Encoding": "identity",
           "User-Agent": "Mangaba-Profile/1.0 (+https://mangaba.walisson.dev)" },
       }, resolve).on("error", reject);
     });
-    try {
-      const status = response.statusCode ?? 0;
-      if ([301, 302, 303, 307, 308].includes(status)) {
-        const next = publicUrl(response.headers.location ?? "", url);
-        if (!next || hop === 2) return null;
-        url = next;
-        continue;
-      }
-      const type = response.headers["content-type"]?.split(";")[0].trim().toLowerCase();
-      if (status !== 200 || !(type === "text/html" || type === "application/xhtml+xml")
-        || /noimageindex/i.test(String(response.headers["x-robots-tag"] ?? ""))) return null;
-      const chunks: Buffer[] = [];
-      let size = 0;
-      for await (const chunk of response) {
-        const part = Buffer.from(chunk).subarray(0, maxBytes - size);
-        chunks.push(part);
-        size += part.length;
-        if (size === maxBytes) break;
-      }
-      return { url, body: Buffer.concat(chunks, size).toString("utf8") };
-    } finally {
-      response.destroy();
-    }
+    const status = response.statusCode ?? 0;
+    if (status === 200) return { url, response };
+    response.destroy();
+    if (![301, 302, 303, 307, 308].includes(status)) return null;
+    const next = publicUrl(response.headers.location ?? "", url);
+    if (!next) return null;
+    url = next;
   }
   return null;
+}
+
+async function readBody(response: IncomingMessage, limit: number, truncate = false) {
+  if (!truncate && Number(response.headers["content-length"]) > limit) return null;
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of response) {
+    const bytes = Buffer.from(chunk);
+    if (!truncate && size + bytes.length > limit) return null;
+    const part = bytes.subarray(0, limit - size);
+    chunks.push(part);
+    size += part.length;
+    if (truncate && size === limit) break;
+  }
+  return Buffer.concat(chunks, size);
+}
+
+function contentType(response: IncomingMessage) {
+  return response.headers["content-type"]?.split(";")[0].trim().toLowerCase() ?? "";
+}
+
+export async function readPublicPage(start: URL, signal: AbortSignal) {
+  const resource = await readPublicResource(start, signal, "text/html");
+  if (!resource) return null;
+  const { url, response } = resource;
+  try {
+    if (!["text/html", "application/xhtml+xml"].includes(contentType(response))
+      || /noimageindex/i.test(String(response.headers["x-robots-tag"] ?? ""))) return null;
+    const body = await readBody(response, maxBytes, true);
+    return body ? { url, body: body.toString("utf8") } : null;
+  } finally {
+    response.destroy();
+  }
+}
+
+export async function readPublicImage(start: URL, signal: AbortSignal) {
+  const formats = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
+  const resource = await readPublicResource(start, signal, formats.join(", "));
+  if (!resource) return null;
+  try {
+    if (!formats.includes(contentType(resource.response))) return null;
+    return await readBody(resource.response, 3 * 1024 * 1024);
+  } finally {
+    resource.response.destroy();
+  }
+}
+
+export function openGraphImages(html: string, base: URL) {
+  const images = new Set<string>();
+  let allowed = true;
+  const parser = new Parser({ onopentag(tag, attrs) {
+    if (tag !== "meta") return;
+    const property = (attrs.property || attrs.name || "").trim().toLowerCase();
+    if (property === "robots" && /noimageindex/i.test(attrs.content ?? "")) allowed = false;
+    if (images.size >= 3 || !["og:image", "og:image:url", "og:image:secure_url"].includes(property)) return;
+    const image = publicUrl(attrs.content?.trim() ?? "", base);
+    if (image) images.add(image.href);
+  } });
+  parser.end(html);
+  return allowed ? [...images] : [];
 }
 
 function personImages(document: unknown, result: string[], depth = 0) {

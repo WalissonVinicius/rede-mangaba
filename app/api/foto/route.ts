@@ -1,6 +1,7 @@
 import { findPhotos, googlePhoto } from "@/lib/photo-discovery";
 import { sameOrigin } from "@/lib/request-origin";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-project";
+import { isLocalPreview, previewViewer } from "@/lib/local-community";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -38,6 +39,11 @@ async function readLinks(request: Request): Promise<string[] | Response> {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return json({ error: "Reabra o site e tente novamente." }, 403);
+  if (isLocalPreview(request)) {
+    if (!previewViewer(request)) return json({ error: "Entre na prévia para procurar sua foto." }, 401);
+    const links = await readLinks(request);
+    return links instanceof Response ? links : json({ candidates: await findPhotos(links) });
+  }
   const token = request.headers.get("authorization");
   if (!token || !/^Bearer [\w.-]+$/.test(token) || token.length > 16384) return json({ error: "Entre para procurar sua foto." }, 401);
   let accountPhoto;

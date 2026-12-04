@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findPhotos, googlePhoto, photoMetadata, profileUrl, publicUrl } from "../lib/photo-discovery.ts";
+import { findPhotos, googlePhoto, openGraphImages, photoMetadata, profileUrl, publicUrl } from "../lib/photo-discovery.ts";
+
+test("Open Graph usa destinos HTTPS públicos, conserva a ordem e respeita noimageindex", () => {
+  const base = new URL("https://example.org/projeto/");
+  const html = '<meta property="og:image" content="http://example.org/sem-https.jpg">' +
+    '<meta property="og:image" content="https://127.0.0.1/capa.jpg">' +
+    '<meta property="og:image" content="capa.webp?x=1&amp;y=2">' +
+    '<meta property="og:image:url" content="capa.webp?x=1&amp;y=2">' +
+    '<meta property="og:image:secure_url" content="https://img.example.org/capa.png">' +
+    '<meta name="twitter:image" content="https://img.example.org/twitter.png">';
+  assert.deepEqual(openGraphImages(html, base), ["https://example.org/projeto/capa.webp?x=1&y=2", "https://img.example.org/capa.png"]);
+  assert.deepEqual(openGraphImages(html + '<meta name="robots" content="noimageindex">', base), []);
+});
 import { sameOrigin } from "../lib/request-origin.ts";
 
 const profile = new URL("https://example.org/portfolio/");

@@ -1,12 +1,20 @@
 import { PORTRAIT_BASE, PORTRAIT_BUCKET, portraitPath, readPortrait } from "@/lib/portrait-upload";
 import { sameOrigin } from "@/lib/request-origin";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-project";
+import { isLocalPreview, previewPortrait, previewViewer } from "@/lib/local-community";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const error = (message: string, status: number) => Response.json({ error: message }, { status });
   if (!sameOrigin(request)) return error("Reabra o site e tente novamente.", 403);
+  if (isLocalPreview(request)) {
+    const viewer = previewViewer(request);
+    if (!viewer) return error("Entre na prévia para enviar sua foto.", 401);
+    const bytes = await readPortrait(request);
+    if (bytes instanceof Response) return bytes;
+    return Response.json({ photo: "/api/showcase/portrait/" + previewPortrait(viewer, bytes) });
+  }
   const bearer = request.headers.get("authorization");
   if (!bearer || bearer.length > 16384 || !/^Bearer [\w.-]+$/.test(bearer)) return error("Entre para enviar sua foto.", 401);
   try {

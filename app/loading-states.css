@@ -1,0 +1,47 @@
+.skeleton-fill {
+  background: linear-gradient(105deg, #e5e8db 25%, #f4f5e9 45%, #e5e8db 65%);
+  background-size: 220% 100%;
+}
+.skeleton-line { display: block; width: 72%; height: .67em; margin: .4em 0; border-radius: 5px; }
+.skeleton-results { display: grid; gap: 16px; padding: 10px 20px 16px; }
+.skeleton-results > span { height: 16px; border-radius: 7px; width: 75%; }
+.skeleton-results > span:nth-child(2) { width: 54%; }
+.skeleton-results > span:nth-child(3) { width: 65%; }
+.route-pending { padding-block: clamp(46px, 7vw, 112px); min-height: 72svh; }
+.route-pending > p { margin-bottom: 20px; color: var(--moss); }
+.route-pending .skeleton-results { padding: 0; max-width: 37rem; }
+.route-pending .skeleton-results > span:first-child { height: clamp(40px, 6vw, 72px); }
+#site-content { display: contents; }
+.site-arrival {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: radial-gradient(ellipse at 20% 100%, #e9efd7, transparent 58%),
+    radial-gradient(ellipse at 88% 0%, #f9e9cc, transparent 57%), var(--paper);
+  color: var(--moss); font-size: .92rem;
+}
+.arrival-brand { position: relative; display: block; }
+.arrival-brand img { display: block; height: auto; }
+.arrival-brand img:first-child { filter: grayscale(1); opacity: .23; }
+.arrival-ink { position: absolute; inset: 0; clip-path: inset(0 var(--brand-inset, 100%) 0 0); }
+.arrival-skip {
+  position: absolute; top: calc(50% + 54px); min-height: 44px; padding: 8px 16px;
+  text-decoration: underline; pointer-events: none;
+  opacity: 0; animation: offer-entry 0s 8s forwards;
+}
+.arrival-skip:focus-visible { opacity: 1; pointer-events: auto; }
+.site-arrival[data-ready] { opacity: 0; visibility: hidden; pointer-events: none; }
+.site-arrival[data-ready] .arrival-skip { display: none; }
+@keyframes offer-entry { to { opacity: 1; pointer-events: auto; } }
+@media (scripting: none) { .site-arrival { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .site-arrival { clip-path: ellipse(150% 160% at 50% 0%); }
+  .arrival-ink { transition: clip-path .32s ease-out; }
+  .site-arrival[data-ready] {
+    clip-path: ellipse(115% 0% at 50% 0%);
+    transition: clip-path .46s cubic-bezier(.55,0,.2,1), opacity .36s ease-in, visibility 0s .46s;
+  }
+  main#main-content:not([aria-busy="true"]) { animation: route-arrive .3s ease-out; }
+  @keyframes route-arrive { from { opacity: .25; } to { opacity: 1; } }
+  .skeleton-fill { animation: pending-surface 1.55s ease-in-out infinite alternate; }
+  @keyframes pending-surface { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+}

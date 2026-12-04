@@ -8,6 +8,8 @@ let returningToProfile = false;
 let returnError = "";
 let googleSettings: { expiresAt: number; enabled: Promise<boolean> } | undefined;
 
+export const profileChangedEvent = "mangaba:profile-changed";
+
 export function googleLoginEnabled(): Promise<boolean> {
   if (!SUPABASE_URL || !SUPABASE_KEY) return Promise.resolve(false);
   if (googleSettings && Date.now() < googleSettings.expiresAt) return googleSettings.enabled;
@@ -49,6 +51,7 @@ export function loginReturnError() {
 function profileRedirect() {
   const redirect = new URL("/", window.location.origin);
   redirect.searchParams.set("acesso", "perfil");
+  if (new URLSearchParams(window.location.search).get("voltar") === "projetos") redirect.searchParams.set("voltar", "projetos");
   return redirect.href;
 }
 
@@ -121,16 +124,23 @@ export async function signOut() {
   if (error) throw new Error("Não foi possível sair da conta. Tente novamente.");
 }
 
-export async function authenticatedFetch(path: string, init: RequestInit = {}) {
-  const url = new URL(path, window.location.origin);
-  if (url.origin !== window.location.origin || !["/api/members", "/api/foto", "/api/foto/upload"].includes(url.pathname) || url.username || url.password) {
-    throw new Error("Endereço da API da comunidade inválido.");
-  }
-  const headers = new Headers(init.headers);
-  headers.delete("Authorization");
+export async function memberHeaders() {
+  const headers = new Headers();
   if (SUPABASE_URL && SUPABASE_KEY) {
     const { data } = await getClient().auth.getSession();
     if (data.session) headers.set("Authorization", `Bearer ${data.session.access_token}`);
   }
+  return headers;
+}
+
+export async function authenticatedFetch(path: string, init: RequestInit = {}) {
+  const url = new URL(path, window.location.origin);
+  if (url.origin !== window.location.origin || !["/api/members", "/api/foto", "/api/foto/upload", "/api/showcase",
+    "/api/showcase/office", "/api/showcase/video"].includes(url.pathname) || url.username || url.password) {
+    throw new Error("Endereço da API da comunidade inválido.");
+  }
+  const headers = new Headers(init.headers);
+  headers.delete("Authorization");
+  for (const [key, value] of await memberHeaders()) headers.set(key, value);
   return fetch(url, { ...init, headers, redirect: "error" });
 }

@@ -3,6 +3,7 @@
 import { Mail } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EmailCooldownError, googleLoginEnabled, loginReturnError, sendMagicLink, signInWithGoogle } from "./supabase-auth";
+import { ActionButton } from "./site-actions";
 import "./profile-form.css";
 
 const resendAfter = new Map<string, number>();
@@ -79,7 +80,7 @@ export default function EmailLogin() {
     }
   }
 
-  return <form className="profile-editor email-login" onSubmit={submit}>
+  return <form className="profile-editor email-login" onSubmit={submit} aria-busy={!!sending}>
     <span className="login-icon" aria-hidden="true"><Mail size={23}/></span>
     {sent ? (
       <div className="email-sent" role="status">
@@ -94,23 +95,23 @@ export default function EmailLogin() {
             setEmail(event.target.value);
             setNow(Date.now());
             setError("");
-          }} placeholder="voce@exemplo.com" aria-describedby="login-hint" disabled={!!sending} />
+          }} placeholder="voce@exemplo.com" aria-describedby={error ? "login-hint login-error" : "login-hint"} disabled={!!sending} />
         </label>
         <p className="pe-hint" id="login-hint">Já participa pelo documento? Use o e-mail que cadastrou nele.</p>
       </>
     )}
-    {error && <p className="pe-error" role="alert">{error}</p>}
+    {error && <p className="pe-error" id="login-error" role="alert">{error}</p>}
     <div className="email-actions">
-      <button className="btn btn-primary" type="submit" disabled={!!sending || counting}>
+      <ActionButton type="submit" disabled={!!sending || counting}>
         {sending === "email" ? "Enviando…" : counting ? `Solicitar em ${remaining} s` : sent ? "Reenviar link" : "Enviar link de acesso"}
-      </button>
-      {sent && <button className="btn btn-light" type="button" disabled={!!sending} onClick={() => {
+      </ActionButton>
+      {sent && <ActionButton variant="secondary" disabled={!!sending} onClick={() => {
         setEmail("");
         setSent(false);
         setResent(false);
         setError("");
         requestAnimationFrame(() => input.current?.focus());
-      }}>Usar outro e-mail</button>}
+      }}>Usar outro e-mail</ActionButton>}
     </div>
     {google && <div className="google-login">
       <span aria-hidden="true">ou</span>

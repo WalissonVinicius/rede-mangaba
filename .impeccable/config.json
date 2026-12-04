@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-12-03T21:15:13.864Z",
+        "reason": "Codex: a família faz parte da identidade tipográfica da Rede Mangaba desde o primeiro commit, com função editorial em títulos como conexões e DM Sans no texto corrido."
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+.avatar[data-avatar-state] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.avatar[data-avatar-state="loading"] { background: #e4e8db; }
+.avatar[data-avatar-state="loading"] > img { opacity: 0; }

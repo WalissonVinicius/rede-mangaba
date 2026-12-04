@@ -58,8 +58,9 @@
   margin-top: 7px;
   padding: 11px 13px;
   border: 1px solid var(--editor-edge);
-  border-radius: 8px;
-  background: #fffefb;
+  border-radius: 10px;
+  background: var(--editor-surface);
+  box-shadow: 0 1px 2px #332c200f;
   color: var(--ink);
   font-size: 1rem;
   line-height: 1.35;
@@ -73,6 +74,8 @@
   outline: 2px solid #687253;
   outline-offset: 2px;
 }
+.editor-field :is(input, textarea)[aria-invalid="true"] { border-color: #823528; }
+.editor-field-error { display: block; margin-top: 6px; color: #823528; font-size: .86rem; line-height: 1.4; font-weight: 550; }
 .editor-help {
   display: block;
   margin-top: 6px;
@@ -136,7 +139,7 @@
   background: var(--editor-surface);
 }
 .editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.editor-actions .btn { min-height: 44px; }
+.editor-actions :is(.btn, .site-action) { min-height: 44px; }
 .editor-actions .editor-save { padding-inline: 18px; }
 .editor-delete {
   margin-right: auto;
@@ -166,11 +169,11 @@
   .editor-footer { padding-block: 10px; }
   .editor-actions { gap: 4px; }
   .editor-delete { font-size: .78rem; gap: 4px; }
-  .editor-actions .btn { padding-inline: 12px; }
+  .editor-actions :is(.btn, .site-action) { padding-inline: 12px; }
 }
 @media (max-width: 350px) {
   .editor-delete svg, .editor-save svg { display: none; }
-  .editor-actions .btn { padding-inline: 8px; }
+  .editor-actions :is(.btn, .site-action) { padding-inline: 8px; }
 }
 @media (max-height: 540px) {
   .editor-footer { position: static; }

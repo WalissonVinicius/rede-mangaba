@@ -16,47 +16,46 @@
   align-items: center;
   gap: 16px;
   padding: 16px;
-  border: 1px solid #d8dfcc;
+  border: 1px dashed #839375;
   border-radius: 13px;
   background: #f1f4e9;
+  isolation: isolate;
 }
+.portrait-row::before, .portrait-preview::before { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.portrait-row::before { inset: 0; background-image: radial-gradient(#83937566 1px, transparent 1px); background-size: 12px 12px; mask-image: linear-gradient(90deg, #000, transparent 70%); }
+.portrait-row[data-dropping] { border-color: var(--moss); outline: 2px solid var(--moss); background: #e7efdd; }
 .portrait-preview {
-  width: 66px;
-  height: 66px;
+  position: relative;
+  width: 72px;
+  height: 72px;
   flex: 0 0 auto;
-  border-radius: 50%;
+  border-radius: 12px;
   border: 2px solid #fffdfa;
   background: #d6dfc4;
   color: #425632;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  font: 500 26px/1 "Instrument Serif", Georgia, serif;
+  font: 650 24px/1 var(--display);
 }
+.portrait-preview::before { inset: 0; border: 1px dashed #839375; border-radius: inherit; transform: translate(5px, -5px); transition: transform .2s ease; }
+.portrait-row:is(:hover, [data-dropping]) .portrait-preview::before { transform: translate(8px, -8px); }
 .portrait-preview img, .portrait-choice img { width: 100%; height: 100%; object-fit: cover; }
+.portrait-preview img { border-radius: 10px; }
 .portrait-actions { min-width: 0; }
 .portrait-buttons, .portrait-results { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.portrait-upload, .portrait-find, .portrait-choice, .portrait-remove {
+.portrait-choice, .portrait-remove {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   font: 600 .875rem/1.2 "DM Sans", sans-serif;
 }
-.portrait-upload, .portrait-find {
-  min-height: 40px;
-  padding: 0 13px;
-  border-radius: 8px;
-}
-.portrait-upload { color: #fff; background: #435635; }
-.portrait-upload:hover { background: #33422a; }
-.portrait-find { border: 1px solid #c7cfba; color: #36442d; background: #fcfdf8; }
-.portrait-find:hover, .portrait-choice:hover { background: #e8eddf; }
-.portrait-actions small { display: block; font-size: .78rem; color: #59654e; margin-top: 6px; }
-.portrait-remove { width: 36px; height: 36px; margin-left: auto; flex-shrink: 0; border-radius: 50%; color: #58644f; }
+.portrait-choice:hover { background: #e8eddf; }
+.portrait-actions small { display: block; overflow-wrap: anywhere; font-size: .82rem; color: #59654e; margin-top: 6px; }
+.portrait-remove { width: 44px; height: 44px; margin-left: auto; flex-shrink: 0; border-radius: 50%; color: #58644f; }
 .portrait-remove:hover { background: #e0e7d5; }
 .portrait-results { margin-top: 12px; }
-.portrait-choice { background: var(--card); padding: 5px 11px 5px 5px; border: 1px solid var(--line); border-radius: 22px; min-height: 42px; max-width: 100%; }
+.portrait-choice { background: var(--card); padding: 5px 11px 5px 5px; border: 1px solid var(--line); border-radius: 22px; min-height: 44px; max-width: 100%; }
 .portrait-choice span { overflow-wrap: anywhere; }
 .portrait-choice[aria-pressed=true] { color: #364831; border-color: #728663; background: #eef3e6; }
 .portrait-choice img { width: 31px; height: 31px; flex-shrink: 0; border-radius: 50%; }
@@ -64,16 +63,19 @@
 .portrait-status:empty { margin: 0; }
 .portrait-add-links { padding: 0; font: inherit; text-decoration: underline; text-underline-offset: .15em; color: #435635; }
 .portrait-manual { margin-top: 6px; }
-.portrait-manual summary { display: inline-flex; align-items: center; gap: 6px; font-size: .81rem; color: #5c604f; cursor: pointer; min-height: 36px; list-style: none; }
+.portrait-manual summary { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: #5c604f; cursor: pointer; min-height: 44px; list-style: none; }
 .portrait-manual summary::-webkit-details-marker { display: none; }
 .portrait-manual[open] summary > svg:last-child { transform: rotate(180deg); }
 .portrait-manual label { display: block; font-size: .875rem; font-weight: 550; }
 .portrait-manual input { display: block; width: 100%; margin-top: 5px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 1rem; border-radius: 8px; padding: 10px; }
 .portrait-row input[hidden] { display: none; }
+@media (hover: none), (pointer: coarse) { .portrait-desktop-hint { display: none; } }
 @media (max-width: 540px) {
-  .portrait-row { padding: 12px; gap: 11px; }
-  .portrait-preview { width: 52px; height: 52px; }
+  .portrait-row { padding: 12px; gap: 12px; align-items: flex-start; }
+  .portrait-preview { width: 48px; height: 48px; }
   .portrait-buttons { gap: 4px; }
-  .portrait-upload, .portrait-find { padding: 0 8px; font-size: .8rem; min-height: 39px; gap: 5px; }
-  .portrait-remove { position: absolute; top: -5px; left: 45px; width: 26px; height: 26px; background: #fffdf8; border: 1px solid var(--line); }
+  .portrait-upload, .portrait-find { padding-inline: 8px; }
+  .portrait-remove { position: absolute; top: 64px; left: 15px; width: 44px; height: 44px; background: #fffdf8; border: 1px solid var(--line); }
+  .portrait-row:has(.portrait-remove) { min-height: 120px; }
 }
+@media (prefers-reduced-motion: reduce) { .portrait-preview::before { transition: none; } }

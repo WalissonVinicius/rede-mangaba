@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties } from "react";
 import type { Member } from "./member-types";
+import "./identity-art.css";
 
 const palettes = [
   ["#d7e5cb", "#6f8b55", "#2f5132"],
@@ -21,14 +22,36 @@ function variation(id: string) {
   return index % palettes.length;
 }
 
-export function Avatar({member, detail = false}: {member: Member; detail?: boolean}) {
-  const [failedUrl, setFailedUrl] = useState("");
-  const photo = member.photo;
-  return <span className={"avatar" + (detail ? " detail-avatar" : "")} style={identityStyle(member.id)} aria-hidden="true">
-    {photo && photo !== failedUrl
-      ? <img src={photo} alt="" referrerPolicy="no-referrer" loading={detail ? "eager" : "lazy"} onError={() => setFailedUrl(photo)} />
-      : initials(member.name)}
+function avatarClass(detail: boolean) {
+  return detail ? "avatar detail-avatar" : "avatar";
+}
+
+export function AvatarSkeleton({ detail = false }: { detail?: boolean }) {
+  return <span className={avatarClass(detail)} data-avatar-state="loading" aria-hidden="true" />;
+}
+
+type AvatarProps = {
+  member: Pick<Member, "id" | "name" | "photo">;
+  detail?: boolean;
+  loading?: "eager" | "lazy";
+  onPhotoError?: (id: string) => void;
+};
+
+function AvatarImage({ member, detail = false, loading, onPhotoError }: AvatarProps & { member: { photo: string } }) {
+  const [state, setState] = useState<"loading" | "photo" | "initials">("loading");
+  return <span className={avatarClass(detail)} data-avatar-state={state} style={identityStyle(member.id)} aria-hidden="true">
+    {state === "initials" ? initials(member.name) :
+      <img src={member.photo} alt="" referrerPolicy="no-referrer" loading={loading ?? (detail ? "eager" : "lazy")}
+        draggable={false} onLoad={() => setState("photo")} onError={() => {
+          setState("initials");
+          onPhotoError?.(member.id);
+        }} />}
   </span>;
+}
+
+export function Avatar({member, detail = false, loading, onPhotoError}: AvatarProps) {
+  return member.photo ? <AvatarImage key={member.photo} member={{ ...member, photo: member.photo }} detail={detail} loading={loading} onPhotoError={onPhotoError} /> :
+    <span className={avatarClass(detail)} data-avatar-state="initials" style={identityStyle(member.id)} aria-hidden="true">{initials(member.name)}</span>;
 }
 
 export function identityStyle(id: string): CSSProperties {

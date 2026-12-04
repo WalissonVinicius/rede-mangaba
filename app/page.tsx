@@ -1,6 +1,5 @@
-import Directory from "./directory";
+import CommunityHome from "./community-home";
 
 export default function Home() {
-  return <Directory />;
+  return <CommunityHome />;
 }
-

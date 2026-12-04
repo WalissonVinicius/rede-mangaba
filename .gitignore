@@ -28,22 +28,29 @@ yarn-error.log*
 
 # Local environment and keys
 .env*
+!.env.example
 .dev.vars*
 *.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.dump
 
 # Checkout-local tool state
 /.wrangler/
 /.sites-runtime/
 /.vercel/
 /supabase/.temp/
-/data/membros.js
-/data/claim-ids.server.js
+/data/
 
 # Workspace scaffolding and publication archives
 /.agents/
 /.codex/
 /outputs/
 /work/
+/PLANO-ESCRITORIO-MANGABA.md
+/PLANO-INTERFACE-MANGABA.md
 
 # OS metadata
 .DS_Store

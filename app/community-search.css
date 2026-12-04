@@ -1,0 +1,60 @@
+.community-search-trigger {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 7px;
+  min-height: 44px; padding: 0 12px; border-radius: 99px; color: #344c32; font-size: .92rem; font-weight: 600;
+}
+.community-search-trigger:hover,.search-close:hover { background: #e6eddc; }
+.community-search-trigger:focus-visible,.community-search-dialog :is(button,a):focus-visible { outline: 2px solid #3a633d; outline-offset: 2px; }
+dialog.community-search-dialog {
+  position: fixed; inset: 0; width: min(530px, calc(100% - 24px)); max-height: min(74dvh, 620px);
+  margin: min(11dvh, 88px) auto auto; padding: 0; border-radius: 18px; color: #293a29; background: #fffef7;
+  border: 1px solid #c3cbb9; overflow: hidden; text-align: start;
+}
+html:has(.community-search-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.community-search-dialog::backdrop { background: #1a362a77; }
+.community-search-dialog [cmdk-root] { display: flex; flex-direction: column; max-height: inherit; }
+.search-topline,.search-omnibox,.search-groups,.search-directory-link { flex: none; }
+.search-topline { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px 4px 20px; }
+.search-topline h2 { font: 650 1.2rem/1.2 var(--display); letter-spacing: -.025em; }
+.search-close { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.search-omnibox { display: flex; margin: 0 18px; gap: 10px; padding: 0 12px; align-items: center; border: 1px solid #9fae94; border-radius: 10px; }
+.search-omnibox:focus-within { border-color: #386144; box-shadow: 0 0 0 1px #386144; }
+.search-omnibox input { flex: 1; min-width: 0; min-height: 46px; font: inherit; color: inherit; outline: 0; background: transparent; border: 0; }
+.search-groups { display: flex; gap: 3px; align-items: center; padding: 5px 14px; border-bottom: 1px solid #d8ddcd; }
+.search-groups button { padding: 0 10px; min-height: 44px; color: #4f634d; font: 600 .85rem/1 var(--display); }
+.search-groups button[aria-pressed=true] { color: #284e31; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.search-hits { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; padding: 0 10px; min-height: 0; }
+.search-hits [cmdk-group-heading] { margin: 13px 9px 5px; font-size: .8rem; font-weight: 650; color: #566451; }
+.search-hits [cmdk-group]:last-child { padding-bottom: 8px; }
+.search-hits [cmdk-item] {
+  display: flex; align-items: center; gap: 10px; min-height: 49px; padding: 5px 9px; border-radius: 9px; cursor: pointer;
+}
+.search-hits [cmdk-item][data-selected=true] { background: #eaf1de; }
+.search-hits :is(.avatar,.search-result-icon) { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; margin: 0; flex: none; font-size: .79rem; }
+.search-result-icon.project-icon { background: #fae2bd; color: #814a1e; }
+.search-result-icon.agent-icon { background: #d9ede3; color: #306251; }
+.search-result-copy { min-width: 0; display: grid; gap: 2px; text-align: start; }
+.search-result-copy :is(strong,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-result-copy strong { font-size: .95rem; }
+.search-result-copy small { font-size: .8rem; color: #596351; }
+.search-result-arrow { margin-left: auto; flex: none; color: #51714f; }
+.search-status { padding: 12px 18px; margin: 0; font-size: .9rem; }
+.search-status button { text-decoration: underline; min-height: 44px; }
+.search-directory-link { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 18px; border-top: 1px solid #d8ddcd; font-weight: 600; color: #355b39; }
+@media (min-width:861px) and (max-width:1060px) {
+  .site-header :is(.brand-divider,.community-label) { display: none; }
+  .site-header .shell.bar-inner { gap: 6px; }
+  .site-header .glass-nav .destination { padding-inline: 7px; }
+  .site-header .community-search-trigger { padding-inline: 7px; }
+}
+@media (max-width:860px) {
+  .site-header .community-search-trigger { margin-left: auto; }
+  .site-header .bar-inner { gap: 6px; }
+  .site-header .header-profile { margin-left: 0; }
+}
+@media (max-width:600px) {
+  dialog.community-search-dialog { margin-top: max(6px, env(safe-area-inset-top)); max-height: calc(100dvh - 20px - env(safe-area-inset-bottom)); }
+}
+@media (max-width:420px) {
+  .community-search-trigger { width: 44px; padding: 0; }
+  .community-search-trigger span { display: none; }
+}

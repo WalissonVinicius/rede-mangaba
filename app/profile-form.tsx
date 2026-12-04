@@ -2,7 +2,7 @@
 
 import { AlertCircle, ArrowUpRight, Check, Plus, Trash2, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { profileSchema } from "../lib/profile";
+import { localProfileSchema, profileSchema } from "../lib/profile";
 import {
   contactAddress, contactIdentity, contactLabel, makeLinkDrafts, socialFieldKeys, socialFields, socialKind, type LinkDraft,
 } from "../lib/profile-links";
@@ -10,21 +10,24 @@ import type { Member } from "./member-types";
 import PhotoPicker, { resolveProfilePhoto } from "./photo-picker";
 import { SocialIcon } from "./social-icon";
 import { authenticatedFetch } from "./supabase-auth";
+import { ActionButton } from "./site-actions";
 import "./profile-editor.css";
 
 type Props = {
   member?: Member;
+  preview?: boolean;
   onSaved: (member: Member) => void;
   onDeleted: () => void;
   onCancel: () => void;
 };
 
-export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Props) {
+export default function ProfileForm({ member, preview, onSaved, onDeleted, onCancel }: Props) {
   const [name, setName] = useState(member?.name ?? "");
   const [links, setLinks] = useState(() => makeLinkDrafts(member?.links ?? []));
   const nextKey = useRef(links.length);
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
   const [error, setError] = useState("");
+  const [fieldIssue, setFieldIssue] = useState<{ name: string; message: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const addLinkButton = useRef<HTMLButtonElement>(null);
@@ -40,13 +43,13 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
     const data = new FormData(form);
     const field = (key: string) => String(data.get(key) ?? "").trim();
     function invalid(message: string, inputName: string) {
-      setError(message);
       const input = form.elements.namedItem(inputName);
       if (input instanceof HTMLElement) {
+        setFieldIssue({ name: inputName, message });
         const details = input.closest("details");
         if (details) details.open = true;
-        input.focus();
-      }
+        requestAnimationFrame(() => input.focus());
+      } else setError(message);
     }
 
     const filled = links.filter(link => link.url.trim() || (link.slot === "custom" && link.label.trim()));
@@ -68,9 +71,10 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
     const skillText = field("skills");
     const skills = member && skillText === member.skills.join(", ") ? member.skills :
       [...new Set(skillText.split(",").map(value => value.trim()).filter(Boolean))];
-    const checked = profileSchema.safeParse({
+    const checked = (preview ? localProfileSchema : profileSchema).safeParse({
       name, role: field("role"), organization: field("organization"), location: field("location"),
       bio: field("bio"), photo: field("photo") || null, skills, links: contacts,
+      ...(preview ? { offers: field("offers"), looking: field("looking") } : {}),
     });
     if (!checked.success) {
       const issue = checked.error.issues[0];
@@ -80,13 +84,15 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
     }
 
     setError("");
+    setFieldIssue(null);
     setBusy("saving");
     try {
       let photo;
       try {
         photo = await resolveProfilePhoto(data);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Não foi possível salvar a foto. Tente novamente.");
+        setFieldIssue({ name: "photo", message: cause instanceof Error ? cause.message : "Não foi possível salvar a foto. Tente novamente." });
+        requestAnimationFrame(() => document.getElementById("portrait-upload-action")?.focus());
         return;
       }
       const response = await authenticatedFetch("/api/members", {
@@ -128,45 +134,77 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
     return <>
       <input name={"address-" + link.key} id={"member-address-" + link.key} inputMode="url" maxLength={2048}
         autoCapitalize="none" spellCheck={false} autoCorrect="off" placeholder={placeholder} value={link.url}
-        onChange={event => changeLink(link.key, { url: event.target.value })} />
+        {...fieldAttributes("address-" + link.key)} onChange={event => changeLink(link.key, { url: event.target.value })} />
       <input type="hidden" name={"url-" + link.key} value={contactAddress(link.slot, link.url)} />
     </>;
+  }
+
+  function fieldAttributes(name: string, hint?: string) {
+    const invalid = fieldIssue?.name === name;
+    return { "aria-invalid": invalid || undefined, "aria-describedby": [hint, invalid && "member-field-error"].filter(Boolean).join(" ") || undefined };
+  }
+
+  function fieldError(name: string) {
+    return fieldIssue?.name === name && <span className="editor-field-error" id="member-field-error" role="alert">{fieldIssue.message}</span>;
   }
 
   const customLinks = links.filter(link => link.slot === "custom");
   const linkLimit = links.filter(link => link.url.trim() || link.slot === "custom").length >= 8;
 
-  return <form className="member-editor" onSubmit={save} onInput={() => error && setError("")}>
+  return <form className="member-editor" onSubmit={save} onInput={event => {
+    if (error) setError("");
+    if (event.target instanceof HTMLElement && fieldIssue?.name === event.target.getAttribute("name")) setFieldIssue(null);
+  }}>
     <p className="editor-intro">Quem tiver o link do diretório poderá ver seu perfil.</p>
     <fieldset className="editor-body" disabled={Boolean(busy) || confirmDelete}>
-      <PhotoPicker initialPhoto={member?.photo} name={name} />
+      <PhotoPicker initialPhoto={member?.photo} name={name} uploadError={fieldIssue?.name === "photo" ? fieldIssue.message : undefined}
+        clearError={() => { if (fieldIssue?.name === "photo") setFieldIssue(null); }} />
 
       <section className="editor-section" aria-labelledby="member-about">
         <h3 id="member-about">Apresentação</h3>
         <div className="editor-grid">
           <label className="editor-field">Nome completo <span className="field-note">obrigatório</span>
             <input name="name" autoComplete="name" required minLength={2} maxLength={100} value={name}
-              onChange={event => setName(event.target.value)} placeholder="Como você se chama?" />
+              {...fieldAttributes("name")} onChange={event => setName(event.target.value)} placeholder="Como você se chama?" />
+            {fieldError("name")}
           </label>
           <label className="editor-field">Área de atuação
-            <input name="role" autoComplete="organization-title" maxLength={160} placeholder="Ex. Engenharia de dados" defaultValue={member?.role} />
+            <input name="role" autoComplete="organization-title" maxLength={160} placeholder="Ex. Engenharia de dados" defaultValue={member?.role} {...fieldAttributes("role")} />
+            {fieldError("role")}
           </label>
           <label className="editor-field">Organização
-            <input name="organization" autoComplete="organization" maxLength={120} placeholder="Empresa ou instituição" defaultValue={member?.organization} />
+            <input name="organization" autoComplete="organization" maxLength={120} placeholder="Empresa ou instituição" defaultValue={member?.organization} {...fieldAttributes("organization")} />
+            {fieldError("organization")}
           </label>
           <label className="editor-field">Localização
-            <input name="location" maxLength={120} placeholder="Cidade, estado" defaultValue={member?.location} />
+            <input name="location" maxLength={120} placeholder="Cidade, estado" defaultValue={member?.location} {...fieldAttributes("location")} />
+            {fieldError("location")}
           </label>
           <label className="editor-field full-width">Sobre você
-            <textarea name="bio" maxLength={1200} rows={3} placeholder="Conte em que trabalha ou que conexões busca." defaultValue={member?.bio} />
+            <textarea name="bio" maxLength={1200} rows={3} placeholder="Conte em que trabalha ou que conexões busca." defaultValue={member?.bio} {...fieldAttributes("bio")} />
+            {fieldError("bio")}
           </label>
           <label className="editor-field full-width">Competências e interesses
-            <input name="skills" aria-describedby="member-skills-hint" placeholder="Python, pesquisa, design" defaultValue={member?.skills.join(", ")} />
+            <input name="skills" placeholder="Python, pesquisa, design" defaultValue={member?.skills.join(", ")} {...fieldAttributes("skills", "member-skills-hint")} />
             <span className="editor-help" id="member-skills-hint">Separe por vírgulas. Você pode incluir até 12.</span>
+            {fieldError("skills")}
           </label>
         </div>
       </section>
 
+      {preview && <section className="editor-section" aria-labelledby="member-collaboration">
+        <h3 id="member-collaboration">Colaboração</h3>
+        <div className="editor-grid">
+          <label className="editor-field">Posso ajudar com
+            <textarea name="offers" maxLength={260} rows={2} defaultValue={member?.offers} placeholder="Ex. Revisar APIs ou testar um produto" {...fieldAttributes("offers")} />
+            {fieldError("offers")}
+          </label>
+          <label className="editor-field">Estou buscando
+            <textarea name="looking" maxLength={260} rows={2} defaultValue={member?.looking} placeholder="Ex. Alguém para testar meu aplicativo" {...fieldAttributes("looking")} />
+            {fieldError("looking")}
+          </label>
+        </div>
+      </section>}
       <section className="editor-section editor-links" aria-labelledby="member-links">
         <h3 id="member-links">Redes e links</h3>
         <div className="editor-grid">
@@ -177,6 +215,7 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
               <div className="editor-address"><SocialIcon kind={kind} size={19} />
                 {addressInput(link, socialFields[kind].placeholder)}
               </div>
+              {fieldError("address-" + link.key)}
             </div>;
           })}
         </div>
@@ -192,6 +231,7 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
             <div className="editor-field">
               <label htmlFor={"member-address-" + link.key}>Endereço</label>
               {addressInput(link, "site.com.br ou e-mail")}
+              {fieldError("address-" + link.key)}
             </div>
             <label className="editor-field">Título <span className="field-note">opcional</span>
               <input maxLength={60} placeholder="Ex. Meu blog" value={link.label}
@@ -213,11 +253,11 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
         <strong id="member-delete-question">Excluir seu perfil da rede?</strong>
         <p>As pessoas deixarão de encontrar seus dados no diretório.</p>
         <div className="editor-actions">
-          <button className="btn btn-light" type="button" autoFocus disabled={Boolean(busy)} onClick={() => {
+          <ActionButton variant="secondary" autoFocus disabled={Boolean(busy)} onClick={() => {
             setConfirmDelete(false);
             setError("");
             requestAnimationFrame(() => deleteButton.current?.focus());
-          }}>Manter perfil</button>
+          }}>Manter perfil</ActionButton>
           <button className="btn editor-danger" type="button" disabled={Boolean(busy)} onClick={remove}>
             {busy === "deleting" ? "Excluindo…" : "Sim, excluir perfil"}
           </button>
@@ -227,11 +267,11 @@ export default function ProfileForm({ member, onSaved, onDeleted, onCancel }: Pr
           setError("");
           setConfirmDelete(true);
         }}><Trash2 size={15} aria-hidden="true" />Excluir perfil</button>}
-        <button className="btn editor-cancel" type="button" onClick={onCancel} disabled={Boolean(busy)}>Cancelar</button>
-        <button className="btn btn-primary editor-save" type="submit" disabled={Boolean(busy)}>
+        <ActionButton variant="secondary" className="editor-cancel" onClick={onCancel} disabled={Boolean(busy)}>Cancelar</ActionButton>
+        <ActionButton className="editor-save" type="submit" disabled={Boolean(busy)}>
           {busy === "saving" ? "Salvando…" : member ? "Salvar alterações" : "Criar perfil"}
           {member ? <Check aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}
-        </button>
+        </ActionButton>
       </div>}
     </div>
   </form>;

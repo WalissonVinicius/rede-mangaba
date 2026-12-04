@@ -1,0 +1,55 @@
+.hero-background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  isolation: isolate;
+}
+.hero-background-home {
+  background: radial-gradient(ellipse at 0 85%, #aace62 0%, transparent 55%),
+    radial-gradient(ellipse at 100% 8%, #ffbb78 0%, transparent 57%), #f9f4ce;
+}
+.hero-background-home::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("/vitrine/ondas-mangaba.webp") center / cover no-repeat;
+}
+.hero-background-home:has(.gradient-waves-container[data-ready])::before { display: none; }
+@media (max-width: 600px) {
+  .hero-background-home::before { background-image: url("/vitrine/ondas-mangaba-mobile.webp"); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-background-home[data-active]::before { animation: wave-drift 7s ease-in-out infinite alternate; }
+  @keyframes wave-drift { from { transform: scale(1.04) translateX(-1.8%); } to { transform: scale(1.09) translateX(2.8%); } }
+}
+.hero-background-people {
+  background: radial-gradient(ellipse at 83% 68%, #43b785, transparent 60%),
+    linear-gradient(115deg, #eaf4bd 8%, #cee476 50%, #85d7a3);
+}
+.hero-background-people .liquid-chrome {
+  mix-blend-mode: soft-light;
+  opacity: .86;
+}
+.hero-background-projects {
+  background: radial-gradient(ellipse at 93% 20%, #ef7948, transparent 60%),
+    linear-gradient(115deg, #ffdf9b, #ffab53 65%, #f5c554);
+}
+.hero-background-agents {
+  background: radial-gradient(ellipse at 86% 20%, #61c9a3, transparent 60%),
+    linear-gradient(115deg, #eff0bb 9%, #d7eb88 47%, #89deaa);
+}
+.hero-background-agents .gradient-ascii-container {
+  mask-image: linear-gradient(110deg, #0005, #0009 35%, #000 68%);
+}
+.hero-background-agents::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 65% 50%, #127b6c 2%, #25855e 17%, transparent 58%);
+  background-size: 150% 155%; background-position: 55% 45%; opacity: .68;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='36'%3E%3Cg font-size='13' font-family='monospace'%3E%3Ctext y='13'%3E:%20+%20x%20:%20+%3C/text%3E%3Ctext x='4' y='31'%3E%2B%20:%20%25%20%2B%20:%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-background-agents:has(.gradient-ascii-container[data-ready])::before { display: none; }
+@media (prefers-reduced-motion:no-preference) {
+  .hero-background-agents[data-active]::before { animation: ascii-drift 5s ease-in-out infinite alternate; }
+  @keyframes ascii-drift { from { background-position: 0% 10%; } to { background-position: 100% 92%; } }
+}
+.hero-background canvas { display: block; }

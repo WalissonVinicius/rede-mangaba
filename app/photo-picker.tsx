@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowUpFromLine, Camera, Check, ChevronDown, Link2, Search, X } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { initials } from "./identity-art";
 import { authenticatedFetch } from "./supabase-auth";
+import { isLocalPortrait } from "../lib/profile";
+import { ActionButton } from "./site-actions";
 import "./photo-picker.css";
 
 type Candidate = { url: string; source: string };
@@ -12,6 +14,7 @@ const maxUpload = 4 * 1024 * 1024;
 const maxSelection = 25 * 1024 * 1024;
 
 function isPhotoUrl(address: string) {
+  if (isLocalPortrait(address)) return true;
   try {
     const url = new URL(address);
     return url.protocol === "https:" && !url.username && !url.password && address.length <= 2048;
@@ -71,18 +74,21 @@ function sourceName(source: string) {
   try { return new URL(source).hostname.replace(/^www\./, ""); } catch { return source; }
 }
 
-export default function PhotoPicker({ initialPhoto = "", name = "" }: { initialPhoto?: string; name?: string }) {
+export default function PhotoPicker({ initialPhoto = "", name = "", uploadError, clearError }: {
+  initialPhoto?: string; name?: string; uploadError?: string; clearError: () => void;
+}) {
   const [address, setAddress] = useState(initialPhoto);
   const [remotePreview, setRemotePreview] = useState(initialPhoto);
-  const [localPreview, setLocalPreview] = useState("");
+  const [local, setLocal] = useState<{ preview: string; file: File } | null>(null);
+  const [dropping, setDropping] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
   const [searchedLinks, setSearchedLinks] = useState<number | null>(null);
   const [searching, setSearching] = useState(false);
   const [notice, setNotice] = useState("");
   const picker = useRef<HTMLInputElement>(null);
-  const selectedFile = useRef<File | null>(null);
   const searchController = useRef<AbortController | null>(null);
+  const localPreview = local?.preview ?? "";
   const preview = localPreview || remotePreview;
   const visible = candidates.filter(c => !failed.includes(c.url));
 
@@ -98,32 +104,43 @@ export default function PhotoPicker({ initialPhoto = "", name = "" }: { initialP
 
   function selectRemote(url: string) {
     if (picker.current) picker.current.value = "";
-    selectedFile.current = null;
-    setLocalPreview("");
+    setLocal(null);
     setAddress(url);
     setRemotePreview(isPhotoUrl(url) ? url : "");
     setNotice("");
+    clearError();
   }
 
-  function chooseFile(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    function restoreFile() {
-      if (selectedFile.current) {
-        const selection = new DataTransfer();
-        selection.items.add(selectedFile.current);
-        input.files = selection.files;
-      } else input.value = "";
-    }
-    if (!file) { restoreFile(); return; }
+  function chooseFile(files: FileList | null) {
+    const input = picker.current;
+    if (!input || input.matches(":disabled")) return;
+    let selected = local?.file;
     try {
-      checkFile(file);
-      selectedFile.current = file;
-      setLocalPreview(URL.createObjectURL(file));
-      setNotice("");
+      if (files && files.length > 1) throw Error("Escolha uma foto por vez.");
+      const file = files?.[0];
+      if (file) {
+        checkFile(file);
+        setLocal({ file, preview: URL.createObjectURL(file) });
+        selected = file;
+        setNotice("");
+        clearError();
+      }
     } catch (cause) {
-      restoreFile();
       setNotice(cause instanceof Error ? cause.message : "Não foi possível abrir o arquivo.");
     }
+    if (input.files?.[0] !== selected) {
+      const selection = new DataTransfer();
+      if (selected) selection.items.add(selected);
+      input.files = selection.files;
+    }
+  }
+
+  function dragOver(event: DragEvent<HTMLDivElement>) {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    const enabled = !picker.current?.matches(":disabled");
+    event.dataTransfer.dropEffect = enabled ? "copy" : "none";
+    setDropping(enabled);
   }
 
   async function find(event: MouseEvent<HTMLButtonElement>) {
@@ -152,7 +169,15 @@ export default function PhotoPicker({ initialPhoto = "", name = "" }: { initialP
 
   return <fieldset className="portrait-picker">
     <legend>Foto do perfil</legend>
-    <div className="portrait-row">
+    <div className="portrait-row" data-dropping={dropping || undefined}
+      onDragOver={dragOver} onDragLeave={event => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropping(false);
+      }} onDrop={event => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        setDropping(false);
+        chooseFile(event.dataTransfer.files);
+      }}>
       <div className="portrait-preview">
         {preview && !failed.includes(preview)
           ? <img src={preview} referrerPolicy="no-referrer" alt="Prévia da sua foto" onError={() => {
@@ -166,18 +191,24 @@ export default function PhotoPicker({ initialPhoto = "", name = "" }: { initialP
       </div>
       <div className="portrait-actions">
         <div className="portrait-buttons">
-          <button className="portrait-upload" type="button" onClick={() => picker.current?.click()}>
-            <ArrowUpFromLine size={16} aria-hidden="true" />Enviar foto
-          </button>
-          <button type="button" className="portrait-find" onClick={find} disabled={searching}>
+          <ActionButton className="portrait-upload" id="portrait-upload-action" variant="secondary" onClick={() => picker.current?.click()}
+            aria-describedby={uploadError ? "portrait-upload-error" : "portrait-file-hint"}>
+            <ArrowUpFromLine size={16} aria-hidden="true" />{preview ? "Substituir foto" : "Escolher foto"}
+          </ActionButton>
+          <ActionButton variant="secondary" className="portrait-find" onClick={find} disabled={searching}>
             <Search size={16} aria-hidden="true" />{searching ? "Buscando…" : "Buscar nos links"}
-          </button>
+          </ActionButton>
         </div>
-        <small>{localPreview ? "Foto selecionada para salvar." : "JPG, PNG ou WebP · até 25 MB"}</small>
+        <small id="portrait-file-hint">{local ? <>{local.file.name} · {new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(local.file.size / 1024)} KB</> :
+          <><span className="portrait-desktop-hint">{dropping ? "Solte a foto aqui. " : "Arraste uma foto aqui. "}</span>JPG, PNG ou WebP · até 25 MB</>}</small>
       </div>
-      {preview && <button className="portrait-remove" type="button" aria-label="Remover foto" title="Remover foto" onClick={() => selectRemote("")}><X size={17}/></button>}
-      <input ref={picker} type="file" name="portrait-file" aria-label="Escolher arquivo de foto" accept="image/jpeg,image/png,image/webp" hidden onChange={e => chooseFile(e.currentTarget)}/>
+      {preview && <button className="portrait-remove" type="button" aria-label="Remover foto" title="Remover foto" onClick={() => {
+        selectRemote("");
+        document.getElementById("portrait-upload-action")?.focus();
+      }}><X size={17} aria-hidden="true" /></button>}
+      <input ref={picker} type="file" name="portrait-file" aria-label="Escolher arquivo de foto" accept="image/jpeg,image/png,image/webp" hidden onChange={event => chooseFile(event.currentTarget.files)}/>
     </div>
+    {uploadError && <p className="editor-field-error" id="portrait-upload-error" role="alert">{uploadError}</p>}
     {visible.length > 0 && <div className="portrait-results" role="group" aria-label="Sugestões de foto">
       {visible.map(({ url, source }) => <button key={url} type="button" aria-pressed={!localPreview && address === url}
         onClick={() => selectRemote(url)} className="portrait-choice">
@@ -191,10 +222,11 @@ export default function PhotoPicker({ initialPhoto = "", name = "" }: { initialP
       : !localPreview && remotePreview && failed.includes(remotePreview) ? "Essa imagem não abriu. Confira o endereço ou envie uma foto." : "")}</p>
     <details className="portrait-manual"><summary><Link2 size={14} aria-hidden="true"/> Usar endereço de uma imagem <ChevronDown size={13} aria-hidden="true"/></summary>
       <label>URL direta da foto
-        <input type="url" name="photo" value={localPreview ? "" : address} pattern="https://.+" maxLength={2048} placeholder="https://" onChange={e => {
+        <input type={isLocalPortrait(address) ? "text" : "url"} name="photo" value={localPreview ? "" : address}
+          aria-describedby={uploadError ? "portrait-upload-error" : undefined}
+          pattern={isLocalPortrait(address) ? undefined : "https://.+"} maxLength={2048} placeholder="https://" onChange={e => {
           if (picker.current) picker.current.value = "";
-          selectedFile.current = null;
-          setLocalPreview("");
+          setLocal(null);
           setAddress(e.target.value);
           setNotice("");
         }} onBlur={e => { if (!localPreview) selectRemote(e.target.value.trim()); }} />
