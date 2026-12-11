@@ -51,7 +51,8 @@ export function loginReturnError() {
 function profileRedirect() {
   const redirect = new URL("/", window.location.origin);
   redirect.searchParams.set("acesso", "perfil");
-  if (new URLSearchParams(window.location.search).get("voltar") === "projetos") redirect.searchParams.set("voltar", "projetos");
+  const back = new URLSearchParams(window.location.search).get("voltar");
+  if (back === "projetos" || back === "rosto" || back === "enviar") redirect.searchParams.set("voltar", back);
   return redirect.href;
 }
 
@@ -136,7 +137,7 @@ export async function memberHeaders() {
 export async function authenticatedFetch(path: string, init: RequestInit = {}) {
   const url = new URL(path, window.location.origin);
   if (url.origin !== window.location.origin || !["/api/members", "/api/foto", "/api/foto/upload", "/api/showcase",
-    "/api/showcase/office", "/api/showcase/video"].includes(url.pathname) || url.username || url.password) {
+    "/api/showcase/office", "/api/showcase/video", "/api/rosto", "/api/rosto/personagem"].includes(url.pathname) || url.username || url.password) {
     throw new Error("Endereço da API da comunidade inválido.");
   }
   const headers = new Headers(init.headers);
