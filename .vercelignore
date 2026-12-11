@@ -16,3 +16,4 @@ work/
 *.tsbuildinfo
 *.log
 
+.playwright-mcp/
