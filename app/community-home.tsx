@@ -9,6 +9,7 @@ import { BlurFade } from "./blur-fade";
 import { BrowserFrame, PortraitDeck, PreviewImage, TiltedMedia, type Portrait } from "./community-visuals";
 import JourneyFruit, { FruitCutout } from "./mangaba-canopy";
 import { featuredProjects, systems, type Project } from "../lib/showcase";
+import { facePhase } from "../lib/face-vote";
 import { ActionLink } from "./site-actions";
 import { HeroBackground } from "./visual-effects";
 import { Avatar, AvatarSkeleton } from "./identity-art";
@@ -46,6 +47,7 @@ function PathCard({ href, section, children }: { href: string; section: string; 
 export default function CommunityHome() {
   const landing = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
+  const phase = facePhase();
   const [candidates, setCandidates] = useState<Portrait[] | null>(null);
   const portraits = candidates?.slice(0, 3) ?? null;
   function skipBrokenPhoto(id: string) {
@@ -81,6 +83,10 @@ export default function CommunityHome() {
       <div className="landing-field"><HeroBackground kind="home" /></div>
       <div className="shell opening-grid">
         <div className="opening-copy">
+          {phase === "aberta" && <Link className="vote-pill" href="/rosto"><span className="live-dot" aria-hidden="true" />
+            <span className="vote-pill-text">Concurso até domingo · Crie ou vote no rosto da Mangaba</span><ArrowRight size={16} aria-hidden="true" /></Link>}
+          {phase === "encerrada" && <Link className="vote-pill" href="/rosto">
+            <span className="vote-pill-text">Conheça o novo rosto da Mangaba</span><ArrowRight size={16} aria-hidden="true" /></Link>}
           <h1 id="home-title">
             <span className="headline-line">Conheça as <Link className="word-link word-people" href="/pessoas">
               <span className="word-portraits" aria-hidden="true">{portraits === null

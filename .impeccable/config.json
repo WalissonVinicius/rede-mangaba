@@ -8,6 +8,15 @@
         "value": "instrument serif",
         "createdAt": "2026-12-03T21:15:13.864Z",
         "reason": "Codex: a família faz parte da identidade tipográfica da Rede Mangaba desde o primeiro commit, com função editorial em títulos como conexões e DM Sans no texto corrido."
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "app/landing.css"
+        ],
+        "createdAt": "2026-12-10T18:09:14.836Z",
+        "reason": "claude: brilho animado (shiny text) da pilula temporaria da votacao; usuario pediu destaque diferente para a pagina temporaria"
       }
     ]
   }
