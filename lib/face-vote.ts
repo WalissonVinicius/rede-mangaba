@@ -9,6 +9,7 @@ export const faceVote = {
 
 // Prêmios combinados com a equipe (Gabriel M., 10/12): iFood para os 3; o 1º leva também
 // o posto de personagem oficial, um trial da Mangaba e networking com o Prof. Dheiver Santos.
+// O 2º também leva um trial da Mangaba (13/12).
 export const rewards = {
   oficial: "Personagem oficial",
   ifood: "R$ 100 no iFood",
@@ -19,7 +20,7 @@ export type Reward = keyof typeof rewards;
 
 export const prizes: { place: 1 | 2 | 3; rewards: Reward[] }[] = [
   { place: 1, rewards: ["oficial", "ifood", "trial", "networking"] },
-  { place: 2, rewards: ["ifood"] },
+  { place: 2, rewards: ["ifood", "trial"] },
   { place: 3, rewards: ["ifood"] },
 ];
 
