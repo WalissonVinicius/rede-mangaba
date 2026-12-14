@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Member } from "../app/member-types";
 import { rankProjects, systems, type Project, type ProjectInput } from "./showcase";
 import type { Harness, Office } from "./github-office";
+import type { Candidate, FaceMedia, MediaKind } from "./face-vote";
 
 export type PublishedOffice = {
   revision: string;
@@ -37,6 +38,10 @@ function db() {
     CREATE TABLE IF NOT EXISTS offices (project TEXT PRIMARY KEY, published INTEGER NOT NULL, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS videos (project TEXT PRIMARY KEY, version TEXT NOT NULL, duration INTEGER NOT NULL, bytes BLOB NOT NULL, poster BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS project_covers (project TEXT PRIMARY KEY, url TEXT NOT NULL, checked INTEGER NOT NULL, bytes BLOB);
+    CREATE TABLE IF NOT EXISTS face_votes (voter TEXT PRIMARY KEY, candidate TEXT NOT NULL, voted INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS face_entries (id TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, created INTEGER NOT NULL, data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS face_media (id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, mime TEXT NOT NULL,
+      bytes BLOB NOT NULL, poster BLOB, created INTEGER NOT NULL);
   `);
   return database;
 }
@@ -44,7 +49,7 @@ function db() {
 export function isLocalPreview(request: { headers: Pick<Headers, "get"> }) {
   const host = request.headers.get("host")?.split(":")[0];
   return process.env.NODE_ENV === "development" &&
-    (host === "localhost" || host === "127.0.0.1");
+    (host === "localhost" || host === "127.0.0.1" || !!host?.endsWith(".ts.net"));
 }
 
 export function previewViewer(request: { headers: Pick<Headers, "get"> }) {
@@ -295,4 +300,86 @@ export function removePreviewProject(owner: string, id: string) {
     connection.exec("ROLLBACK");
     throw cause;
   }
+}
+
+export function previewFaceVote(voter: string | null) {
+  if (!voter) return null;
+  const row = db().prepare("SELECT candidate FROM face_votes WHERE voter = ?").get(voter) as { candidate: string } | undefined;
+  return row?.candidate ?? null;
+}
+
+// Um voto por conta: votar de novo troca o voto anterior.
+export function setPreviewFaceVote(voter: string, candidate: string) {
+  db().prepare(`INSERT INTO face_votes VALUES (?, ?, ?)
+    ON CONFLICT(voter) DO UPDATE SET candidate = excluded.candidate, voted = excluded.voted`).run(voter, candidate, Date.now());
+}
+
+// Só contam votos de quem ainda tem perfil salvo.
+export function previewFaceTally(): Record<string, number> {
+  const rows = db().prepare(`SELECT f.candidate, count(*) AS total FROM face_votes f
+    JOIN profiles p ON p.owner = f.voter GROUP BY f.candidate`).all() as { candidate: string; total: number }[];
+  return Object.fromEntries(rows.map(row => [row.candidate, Number(row.total)]));
+}
+
+export type FaceEntryInput = Pick<Candidate, "name" | "tagline" | "about" | "accent">;
+type MediaRow = { id: string; owner: string; kind: MediaKind; poster: number };
+
+const mediaOf = (row: MediaRow): FaceMedia => ({
+  id: row.id, kind: row.kind, src: "/api/rosto/midia/" + row.id,
+  poster: row.poster ? "/api/rosto/midia/" + row.id + "?capa=1" : undefined,
+});
+const mediaRows = "SELECT id, owner, kind, poster IS NOT NULL AS poster FROM face_media";
+
+export function previewFaceMediaCount(owner: string, kind: MediaKind) {
+  const row = db().prepare("SELECT count(*) AS total FROM face_media WHERE owner = ? AND kind = ?").get(owner, kind) as { total: number };
+  return Number(row.total);
+}
+
+// A capa é única: enviar outra substitui a anterior.
+export function addPreviewFaceMedia(owner: string, kind: MediaKind, mime: string, bytes: Uint8Array, poster?: Uint8Array) {
+  const id = randomUUID();
+  const store = db();
+  if (kind === "capa") store.prepare("DELETE FROM face_media WHERE owner = ? AND kind = 'capa'").run(owner);
+  store.prepare("INSERT INTO face_media VALUES (?, ?, ?, ?, ?, ?, ?)").run(id, owner, kind, mime, bytes, poster ?? null, Date.now());
+  return mediaOf({ id, owner, kind, poster: poster ? 1 : 0 });
+}
+
+export function removePreviewFaceMedia(owner: string, id: string) {
+  return Boolean(db().prepare("DELETE FROM face_media WHERE id = ? AND owner = ?").run(id, owner).changes);
+}
+
+export function previewFaceMediaFile(id: string) {
+  return db().prepare("SELECT mime, bytes, poster FROM face_media WHERE id = ?").get(id) as
+    { mime: string; bytes: Uint8Array; poster: Uint8Array | null } | undefined;
+}
+
+export function savePreviewFaceEntry(owner: string, input: FaceEntryInput) {
+  db().prepare(`INSERT INTO face_entries VALUES (?, ?, ?, ?)
+    ON CONFLICT(owner) DO UPDATE SET data = excluded.data`).run(randomUUID(), owner, Date.now(), JSON.stringify(input));
+}
+
+// Só aparecem personagens com capa e de quem ainda tem perfil salvo.
+export function previewFaceEntries(viewer: string | null): Candidate[] {
+  const store = db();
+  const media = new Map<string, MediaRow[]>();
+  for (const row of store.prepare(mediaRows + " ORDER BY created").all() as MediaRow[]) {
+    media.set(row.owner, [...media.get(row.owner) ?? [], row]);
+  }
+  const rows = store.prepare(`SELECT e.id, e.owner, e.created, e.data, json_extract(p.data, '$.name') AS author
+    FROM face_entries e JOIN profiles p ON p.owner = e.owner ORDER BY e.created`).all() as
+    { id: string; owner: string; created: number; data: string; author: string }[];
+  return rows.flatMap(row => {
+    const files = (media.get(row.owner) ?? []).map(mediaOf);
+    const cover = files.find(file => file.kind === "capa");
+    if (!cover) return [];
+    return [{ ...JSON.parse(row.data) as FaceEntryInput, id: row.id, author: row.author, createdAt: row.created,
+      cover: cover.src, media: files.filter(file => file.kind !== "capa"), mine: row.owner === viewer }];
+  });
+}
+
+export function previewFaceDraft(owner: string | null) {
+  if (!owner) return null;
+  const row = db().prepare("SELECT data FROM face_entries WHERE owner = ?").get(owner) as { data: string } | undefined;
+  const media = (db().prepare(mediaRows + " WHERE owner = ? ORDER BY created").all(owner) as MediaRow[]).map(mediaOf);
+  return { entry: row ? JSON.parse(row.data) as FaceEntryInput : null, media };
 }

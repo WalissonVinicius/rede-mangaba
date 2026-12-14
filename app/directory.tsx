@@ -261,6 +261,12 @@ export default function Directory() {
       router.push("/projetos?cadastrar=1");
       return;
     }
+    const back = new URLSearchParams(location.search).get("voltar");
+    if (member && (back === "rosto" || back === "enviar")) {
+      // "enviar" volta direto para o formulário de envio de personagem.
+      router.push(back === "enviar" ? "/rosto#enviar" : "/rosto");
+      return;
+    }
     if(member){history.replaceState(history.state,"","#perfil/"+member.id);setRoute("perfil/"+member.id)}
     else close();
     setNotice({ text: member ? "Seu perfil foi salvo." : "Seu perfil foi excluído." });

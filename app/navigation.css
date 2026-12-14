@@ -48,6 +48,30 @@
 .destination-mark { position: absolute; z-index: -1; inset: 3px 0; border-radius: inherit; background: #e2e9d6; }
 .destination[aria-current] { color: #30452c; }
 .destination:hover { color: #23381d; }
+/* Destaque temporário da votação: borda dourada girando e ponto "ao vivo". Sai do menu junto com a campanha. */
+@property --live-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.destination-live, .destination-live[aria-current] { color: #8a3d12; }
+.destination-live:hover { color: #6a2c0a; }
+.destination-live::before {
+  content: ""; position: absolute; z-index: -2; inset: 3px 0; padding: 1.5px; border-radius: inherit;
+  background: conic-gradient(from var(--live-angle), #fad44a, #ed7042, #f59e26 45%, #fde7b0 70%, #fad44a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  animation: live-spin 3.2s linear infinite;
+}
+.destination-live::after { content: ""; position: absolute; z-index: -3; inset: 3px 0; border-radius: inherit; background: #fff3df; }
+.destination-live .destination-mark { background: #ffe0b0; }
+.destination-live .live-dot { order: 3; }
+.live-dot { position: relative; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #e2572b; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: live-pulse 1.8s ease-out infinite; }
+@keyframes live-spin { to { --live-angle: 360deg; } }
+@keyframes live-pulse { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(2.8); } }
+@media(max-width:860px) {
+  .glass-dock:has(.destination-live) .destination { padding-inline: clamp(7px, 2.4vw, 16px); }
+  .glass-dock .destination-live .live-dot { position: absolute; top: 6px; right: calc(50% - 15px); }
+  .glass-dock .destination-live::before, .glass-dock .destination-live::after { inset: 0; }
+}
+@media(prefers-reduced-motion:reduce) { .destination-live::before, .live-dot::after { animation: none; } }
 .glass-dock { display: none; }
 @media(min-width:861px) {
   .site-header[data-compact=true]::before {

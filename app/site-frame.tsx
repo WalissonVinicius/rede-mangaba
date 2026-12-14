@@ -3,31 +3,35 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CircleUserRound, ExternalLink, House, PanelsTopLeft, UsersRound } from "lucide-react";
+import { Bot, CircleUserRound, ExternalLink, House, PanelsTopLeft, UsersRound, Vote } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LayoutGroup, motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { ActionLink } from "./site-actions";
 import { CommunitySearch } from "./community-search";
 import { Avatar } from "./identity-art";
 import { authenticatedFetch, onSessionChange, profileChangedEvent } from "./supabase-auth";
+import { facePhase } from "../lib/face-vote";
 
 const navigation = [
   { section: "inicio", title: "Início", Icon: House },
   { section: "pessoas", title: "Pessoas", Icon: UsersRound },
   { section: "projetos", title: "Projetos", Icon: PanelsTopLeft },
   { section: "agentes", title: "Agentes", Icon: Bot },
+  { section: "rosto", title: "Votação", Icon: Vote, live: true },
 ];
 
 function Destinations({ path, dock = false }: { path: string; dock?: boolean }) {
   const reduced = useReducedMotion();
+  // A votação entra no menu quando abre e sai sozinha uma semana depois do resultado.
+  const voting = ["aberta", "encerrada"].includes(facePhase());
   return <nav className={dock ? "glass-dock" : "glass-nav"} aria-label="Navegação principal">
-    <LayoutGroup id={dock ? "ilha" : "cabecalho"}>{navigation.map(({ section, title, Icon }) => {
+    <LayoutGroup id={dock ? "ilha" : "cabecalho"}>{navigation.filter(item => !item.live || voting).map(({ section, title, Icon, live }) => {
       const href = section === "inicio" ? "/" : "/" + section;
       const current = path === href || (href !== "/" && path.startsWith(href + "/"));
-      return <Link key={section} href={href} className="destination" aria-current={current ? "page" : undefined}>
+      return <Link key={section} href={href} className={live ? "destination destination-live" : "destination"} aria-current={current ? "page" : undefined}>
         {current && <motion.span className="destination-mark" aria-hidden="true"
           layoutId={reduced ? undefined : "destino"} transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-        <Icon size={17} aria-hidden="true"/><span>{title}</span>
+        <Icon size={17} aria-hidden="true"/>{live && <span className="live-dot" aria-hidden="true" />}<span>{title}</span>
       </Link>;
     })}</LayoutGroup>
   </nav>;

@@ -26,11 +26,13 @@ export function hostedService() {
   return service;
 }
 
-export async function hostedRpc<T>(suffix: string, args: Record<string, unknown> = {}) {
+export const hostedRpc = <T>(suffix: string, args: Record<string, unknown> = {}) => hostedCall<T>("mangaba_showcase_" + suffix, args);
+
+export async function hostedCall<T>(name: string, args: Record<string, unknown> = {}) {
   if (!secret || !SUPABASE_URL) throw Error("O catálogo está indisponível.");
   const headers = new Headers({ apikey: secret, "Content-Type": "application/json" });
   if (secret.startsWith("eyJ")) headers.set("Authorization", "Bearer " + secret);
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/mangaba_showcase_${suffix}`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: "POST", headers, body: JSON.stringify(args), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6000),
   });
   if (!response.ok) throw Error("O catálogo está indisponível.");
