@@ -72,7 +72,7 @@ export type FaceVoteState = {
   mine: string | null;
   signedIn: boolean;
   member: boolean;
-  voters: number;
+  voters?: number;
   candidates: Candidate[];
   // Rascunho de quem está enviando: os arquivos já sobem antes de salvar o personagem.
   draft: { entry: Pick<Candidate, "name" | "tagline" | "about" | "accent"> | null; media: FaceMedia[] } | null;

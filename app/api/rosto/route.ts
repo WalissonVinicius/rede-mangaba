@@ -27,13 +27,14 @@ async function viewerOf(request: Request) {
 }
 
 async function state(request: Request, phase: FacePhase, viewer: string | null): Promise<FaceVoteState> {
-  // O placar fica escondido até o fim para ninguém votar só em quem já está ganhando.
+  // O placar completo é exclusivo da prévia local.
   if (!isLocalPreview(request)) {
     const hosted = await hostedFaceState(viewer);
     return {
-      phase, mine: hosted.mine, signedIn: Boolean(viewer), member: hosted.member, voters: sum(hosted.votes),
+      phase, mine: hosted.mine, signedIn: Boolean(viewer), member: hosted.member,
+      voters: phase === "aberta" ? sum(hosted.votes) : undefined,
       candidates: [...seedCandidates, ...hosted.entries], draft: hosted.member ? hosted.draft : null,
-      tally: phase === "encerrada" ? hosted.votes : undefined, hosted: true,
+      hosted: true,
     };
   }
   const member = Boolean(previewProfile(viewer));

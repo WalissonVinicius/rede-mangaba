@@ -151,7 +151,8 @@ export default function FaceVote({ simulate }: { simulate?: "aberta" | "encerrad
 
   const phase = data?.phase;
   const tally = data?.tally;
-  const voters = data?.voters ?? 0;
+  const voters = data?.voters;
+  const closed = phase === "encerrada" || phase === "oculta";
   const ranked = tally ? rankCandidates(list, tally) : list;
   const votesOf = (id: string) => tally?.[id] ?? 0;
   const podium = tally ? ranked.slice(0, prizes.length).filter(item => votesOf(item.id) > 0) : [];
@@ -204,12 +205,13 @@ export default function FaceVote({ simulate }: { simulate?: "aberta" | "encerrad
       <div className="shell face-hero-grid">
         <div className="face-copy">
           <p className="face-kicker"><span className="live-dot" aria-hidden="true" />
-            {phase === "encerrada" ? "Concurso encerrado" : "Concurso aberto · até domingo à meia-noite"}</p>
+            {closed ? "Concurso encerrado" : phase === "aberta" ? "Concurso aberto · até domingo à meia-noite" : "Concurso da comunidade"}</p>
           <h1 id="face-title">{winner
             ? <><span className="face-highlight">{winner.name}</span> é o novo rosto da Mangaba</>
+            : closed ? <>Concurso do <span className="face-highlight">rosto</span> da Mangaba</>
             : <>Quem vai ser o <span className="face-highlight">rosto</span> da Mangaba?</>}</h1>
           <div className="face-actions">
-            <ActionLink href="#candidatos">{phase === "encerrada" ? "Ver o placar" : "Ver os personagens"}</ActionLink>
+            <ActionLink href="#candidatos">{tally ? "Ver o placar" : "Ver os personagens"}</ActionLink>
             {sendButton("secondary")}
           </div>
           <div className="face-meta">
@@ -229,7 +231,7 @@ export default function FaceVote({ simulate }: { simulate?: "aberta" | "encerrad
               </span>
               <span className="face-avatars-text">
                 <span><strong>{list.length}</strong> {list.length === 1 ? "personagem" : "personagens"}</span>
-                <span><strong><NumberTicker value={voters} /></strong> {voters === 1 ? "voto" : "votos"}</span>
+                {voters !== undefined && <span><strong><NumberTicker value={voters} /></strong> {voters === 1 ? "voto" : "votos"}</span>}
               </span>
             </a>
           </div>
@@ -243,7 +245,7 @@ export default function FaceVote({ simulate }: { simulate?: "aberta" | "encerrad
       </div>
     </section>
 
-    <section className="shell face-prizes" aria-labelledby="face-prizes-title">
+    {(phase === "aberta" || tally) && <section className="shell face-prizes" aria-labelledby="face-prizes-title">
       <BlurFade inView className="face-heading">
         <h2 id="face-prizes-title">{podium.length ? "O pódio" : "3 vencedores"}</h2>
         <p>{podium.length ? "Os mais votados pela comunidade." : "Prêmios para quem criou os 3 mais votados."}</p>
@@ -272,12 +274,12 @@ export default function FaceVote({ simulate }: { simulate?: "aberta" | "encerrad
           </li>;
         })}
       </ol>
-    </section>
+    </section>}
 
     <section id="candidatos" className="shell face-candidates" aria-labelledby="face-candidates-title">
       <BlurFade inView className="face-heading">
         <h2 id="face-candidates-title">{tally ? "Placar final" : "Os personagens"}</h2>
-        <p>{tally ? "Toque em um personagem para ver o material e os votos." : "Toque em um personagem para ver tudo sobre ele e votar."}</p>
+        <p>{phase === "aberta" ? "Toque em um personagem para conhecer e votar." : "Toque em um personagem para conhecer."}</p>
       </BlurFade>
       {phase === "aberta" && <div className="face-send">
         <p><strong>{myEntry ? "Seu personagem está no ar." : "Tem um personagem?"}</strong>{" "}
@@ -290,13 +292,13 @@ export default function FaceVote({ simulate }: { simulate?: "aberta" | "encerrad
         onSelect={item => { location.hash = item.id; }} />
     </section>
 
-    <section className="shell face-rules" aria-label="Como funciona">
+    {phase === "aberta" && <section className="shell face-rules" aria-label="Como funciona">
       <div><Upload aria-hidden="true" /><h3>Envie do jeito que der</h3>
         <p>Celular ou computador: imagem principal, fotos, vídeos de até 3 minutos e figurinhas. Um personagem por pessoa.</p></div>
       <div><Vote aria-hidden="true" /><h3>Um voto por pessoa</h3><p>Só quem tem perfil salvo na Rede vota, e dá para trocar até {closing}.</p></div>
-      <div><RefreshCw aria-hidden="true" /><h3>Placar no fim</h3>
-        <p>O resultado aparece quando a votação fechar. Em caso de empate, fica na frente quem enviou primeiro.</p></div>
-    </section>
+      <div><RefreshCw aria-hidden="true" /><h3>Critério de desempate</h3>
+        <p>Em caso de empate, fica na frente quem enviou primeiro.</p></div>
+    </section>}
 
     {/* Só limpa o endereço quando a pessoa fecha (Esc ou X); se o endereço já mudou para outro painel, não mexe. */}
     <dialog ref={sheet} className="face-sheet" aria-labelledby="face-sheet-title"
